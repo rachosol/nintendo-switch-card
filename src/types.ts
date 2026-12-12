@@ -37,6 +37,10 @@ export interface NintendoSwitchCardConfig {
   notify_action?: NotifyAction;
   /** Optional on/off entity (e.g. the charger smart plug) shown as a toggle button. */
   power_switch?: string;
+  /** Optional sensor whose `games` attribute maps title IDs to names (Home Assistant catalog). */
+  catalog_entity?: string;
+  /** Optional script that saves a catalog entry: fields `title_id` and `name` (empty name deletes). */
+  catalog_script?: string;
 }
 
 export type ResolvedEntities = Record<EntityKey, string>;

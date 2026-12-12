@@ -7,6 +7,7 @@ import { svgHandheld } from "./assets/switch-svg";
 import { resolveEntities } from "./helpers/resolve-entities";
 import { computeStateLine } from "./helpers/compute-state-line";
 import { formatStat } from "./helpers/format-stat";
+import { readCatalog, resolveGame, type GameInfo } from "./helpers/resolve-game";
 import { localize } from "./localize";
 import type {
   ActionConfig,
@@ -40,6 +41,14 @@ export class NintendoSwitchCard extends LitElement {
 
   @property({ attribute: false }) hass?: HassObject;
   @state() private _config?: NintendoSwitchCardConfig;
+  /** Catalog entry being edited (title ID + draft name), or undefined when closed. */
+  @state() private _editing?: { titleId: string; name: string };
+  @state() private _showList = false;
+  @state() private _status?: "saved" | "error";
+  private _pressTimer?: ReturnType<typeof setTimeout>;
+  private _pressFired = false;
+  /** Long-press threshold, in milliseconds. */
+  static readonly LONG_PRESS_MS = 550;
   setConfig(config: NintendoSwitchCardConfig): void {
     if (!config) throw new Error("invalid_config: config is empty");
     const hasPrefix = typeof config.entity === "string" && config.entity.length > 0;
@@ -58,6 +67,15 @@ export class NintendoSwitchCard extends LitElement {
       if (typeof ps !== "string" || !/^[a-z_]+\.[a-z0-9_]+$/.test(ps)) {
         throw new Error("invalid_config: power_switch must be an entity id such as `switch.charger`");
       }
+    }
+    for (const key of ["catalog_entity", "catalog_script"] as const) {
+      const v = config[key];
+      if (v !== undefined && (typeof v !== "string" || !/^[a-z_]+\.[a-z0-9_]+$/.test(v))) {
+        throw new Error(`invalid_config: ${key} must be an entity id`);
+      }
+    }
+    if (config.catalog_script && !config.catalog_script.startsWith("script.")) {
+      throw new Error("invalid_config: catalog_script must be a script entity id such as `script.save_game`");
     }
     if (config.image && config.image !== "switch-default") {
       try {
@@ -139,11 +157,69 @@ export class NintendoSwitchCard extends LitElement {
     return html`<div class="name">${name}</div>`;
   }
 
+  private _catalog(): Record<string, string> {
+    const id = this._config?.catalog_entity;
+    if (!id || !this.hass) return {};
+    return readCatalog(this.hass.states[id]?.attributes?.games);
+  }
+
+  /** The catalog can be edited only when both entities are configured and the script exists. */
+  private _catalogEditable(): boolean {
+    const c = this._config;
+    return !!(c?.catalog_entity && c.catalog_script && this.hass?.states[c.catalog_script]);
+  }
+
+  private _gameInfo(ents: ResolvedEntities): GameInfo {
+    return resolveGame(
+      this._stateOf(ents.current_game_id),
+      this._stateOf(ents.current_game),
+      this._catalog()
+    );
+  }
+
+  private _openEditor(titleId: string, name: string): void {
+    this._editing = { titleId, name };
+    this._status = undefined;
+  }
+
+  private _startPress(game: GameInfo): void {
+    this._cancelPress();
+    this._pressFired = false;
+    this._pressTimer = setTimeout(() => {
+      this._pressFired = true;
+      this._openEditor(game.titleId, game.source === "unidentified" ? "" : game.name);
+    }, NintendoSwitchCard.LONG_PRESS_MS);
+  }
+
+  private _cancelPress(): void {
+    if (this._pressTimer !== undefined) clearTimeout(this._pressTimer);
+    this._pressTimer = undefined;
+  }
+
+  disconnectedCallback(): void {
+    this._cancelPress();
+    super.disconnectedCallback();
+  }
+
+  private async _saveEntry(titleId: string, name: string): Promise<void> {
+    const script = this._config?.catalog_script;
+    if (!this.hass || !script) return;
+    try {
+      await this.hass.callService("script", script.split(".")[1], { title_id: titleId, name: name.trim() });
+      this._status = "saved";
+      this._editing = undefined;
+    } catch {
+      this._status = "error";
+    }
+  }
+
   private _renderStateLine(ents: ResolvedEntities, anyUnavailable: boolean): TemplateResult {
+    const game = this._gameInfo(ents);
+    const lang = this._resolveLang();
     const line = computeStateLine({
       isCharging: this._stateOf(ents.is_charging),
       gameRunning: this._stateOf(ents.game_running),
-      currentGame: this._stateOf(ents.current_game),
+      currentGame: game.name || "Unknown",
       chargerType: this._stateOf(ents.charger_type),
       telemetryOnline: this._config?.entities?.telemetry_online
         ? this._stateOf(ents.telemetry_online)
@@ -151,7 +227,82 @@ export class NintendoSwitchCard extends LitElement {
       anyUnavailable,
       lang: this._resolveLang(),
     });
-    return html`<div class="state ${line.color}" aria-live="polite">${line.text}</div>`;
+    const editable = this._catalogEditable() && !!game.titleId && !anyUnavailable;
+    if (!editable) {
+      return html`<div class="state ${line.color}" aria-live="polite">${line.text}</div>`;
+    }
+    const showHint = game.source === "unidentified" && this._stateOf(ents.game_running) === "on";
+    const open = () => this._openEditor(game.titleId, game.source === "unidentified" ? "" : game.name);
+    return html`
+      <div
+        class="state editable ${line.color}"
+        aria-live="polite"
+        role="button"
+        tabindex="0"
+        title=${localize("catalog.edit_hint", lang)}
+        @pointerdown=${() => this._startPress(game)}
+        @pointerup=${() => this._cancelPress()}
+        @pointerleave=${() => this._cancelPress()}
+        @pointercancel=${() => this._cancelPress()}
+        @contextmenu=${(e: Event) => { e.preventDefault(); this._cancelPress(); open(); }}
+        @keydown=${(e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}
+      >${line.text}</div>
+      ${showHint ? html`<div class="catalog-hint">${localize("catalog.hint", lang)}</div>` : nothing}
+      ${this._status === "saved" && !this._editing
+        ? html`<div class="catalog-hint ok">${localize("catalog.saved", lang)}</div>`
+        : nothing}
+    `;
+  }
+
+  private _renderCatalogEditor(): TemplateResult | typeof nothing {
+    const ed = this._editing;
+    if (!ed) return nothing;
+    const lang = this._resolveLang();
+    const catalog = this._catalog();
+    const inCatalog = ed.titleId in catalog;
+    const entries = Object.entries(catalog).sort((a, b) => a[1].localeCompare(b[1]));
+    return html`
+      <div class="catalog" role="dialog" aria-label=${localize("catalog.title", lang)}>
+        <div class="catalog-title">${localize("catalog.title", lang)}</div>
+        <div class="catalog-id">${ed.titleId}</div>
+        <input
+          class="catalog-input"
+          type="text"
+          maxlength="80"
+          .value=${ed.name}
+          placeholder=${localize("catalog.placeholder", lang)}
+          @input=${(e: Event) => { this._editing = { ...ed, name: (e.target as HTMLInputElement).value }; }}
+          @keydown=${(e: KeyboardEvent) => {
+            if (e.key === "Enter" && ed.name.trim()) this._saveEntry(ed.titleId, ed.name);
+            if (e.key === "Escape") this._editing = undefined;
+          }}
+        />
+        ${this._status === "error" ? html`<div class="catalog-hint error">${localize("catalog.error", lang)}</div>` : nothing}
+        <div class="catalog-actions">
+          <button class="catalog-save" ?disabled=${!ed.name.trim()}
+            @click=${() => this._saveEntry(ed.titleId, ed.name)}>${localize("catalog.save", lang)}</button>
+          ${inCatalog
+            ? html`<button class="catalog-delete" @click=${() => this._saveEntry(ed.titleId, "")}>${localize("catalog.delete", lang)}</button>`
+            : nothing}
+          <button class="catalog-cancel" @click=${() => { this._editing = undefined; this._showList = false; }}>${localize("catalog.cancel", lang)}</button>
+        </div>
+        <button class="catalog-toggle" aria-expanded=${this._showList ? "true" : "false"}
+          @click=${() => { this._showList = !this._showList; }}>
+          ${localize("catalog.list", lang)} (${entries.length})
+        </button>
+        ${this._showList
+          ? entries.length === 0
+            ? html`<div class="catalog-hint">${localize("catalog.empty", lang)}</div>`
+            : html`<ul class="catalog-list">
+                ${entries.map(([id, name]) => html`
+                  <li><button class="catalog-entry ${id === ed.titleId ? "current" : ""}"
+                    @click=${() => this._openEditor(id, name)}>
+                    <span class="entry-name">${name}</span><span class="entry-id">${id}</span>
+                  </button></li>`)}
+              </ul>`
+          : nothing}
+      </div>
+    `;
   }
 
   private _defaultStats(ents: ResolvedEntities): StatConfig[] {
@@ -284,6 +435,7 @@ export class NintendoSwitchCard extends LitElement {
         ${this._renderHero(unavailable)}
         ${this._renderName()}
         ${this._renderStateLine(ents, unavailable)}
+        ${this._renderCatalogEditor()}
         ${this._renderStats(ents)}
         ${this._renderToolbar(ents)}
       </ha-card>

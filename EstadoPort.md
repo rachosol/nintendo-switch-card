@@ -167,3 +167,40 @@ to force the refreshed preview.
 
 For clients that retained the old URL despite that query, commit `94f703d`
 adds `assets/example-native-mqtt.png` and points the README to this new path.
+
+## Home Assistant game catalog (2026-12-11, v0.1.12)
+
+The owner uses ports and homebrew that `titles.txt` does not know, and adding
+them required removing the SD card. Version `0.1.12` adds the optional
+`catalog_entity` and `catalog_script` settings: the card resolves the name
+from the catalog first (`src/helpers/resolve-game.ts`), hints "Press and hold
+to name this game" for titles reported only by their ID, and opens an inline
+editor on a long press (550 ms; right click and Enter also work) to save,
+correct or delete a name. **Catalog** lists every entry for later edits.
+
+Home Assistant side (owner's installation): package
+`/config/packages/nintendo_switch_catalogo.yaml` with
+`script.nintendo_switch_catalogo_guardar`, the trigger-based
+`sensor.nintendo_switch_catalogo` (attribute `games`, restored after reloads
+and restarts) and `sensor.nintendo_switch_juego_actual` for automations. It
+was seeded with the two hand-added SD entries (Majora's Mask and Ocarina of
+Time ports). `examples/game_catalog.yaml` is the generic English version.
+
+106 tests (19 new: 8 for the name resolution, 11 for the card), the TypeScript check and the Rollup build passed; the four
+render snapshots only changed in their stylesheet. Deployed at
+`/config/www/nintendo-switch-card.js` (SHA-256 prefix `74ca30eb3e91`) with the
+resource `/local/nintendo-switch-card.js?v=0.1.12-catalog`; backups of the
+previous JavaScript, the dashboard and the resources are in
+`.codex-backups/*pre-0.1.12*` / `*pre-nsc-0.1.12*`.
+
+### Official list moved to Home Assistant (same day)
+
+At the owner's request the official list also left the SD card:
+`/config/nintendo_switch/titles.txt` (17,745 titles, `TitleID;Name`, SHA-256
+prefix `6537b0f9addf`) is looked up with an `awk` `shell_command` when the game
+changes, and `sensor.nintendo_switch_juego_actual` resolves catalog → official
+list → console name → Title ID. The card's `current_game` now points to that
+sensor. `examples/game_catalog.yaml` includes the same lookup with English
+names (`sensor.nintendo_switch_current_game_name`). The SD's `titles.txt` was
+deleted after a byte-for-byte backup, and the Switch HA Native installer 1.1.0
+no longer recreates it.

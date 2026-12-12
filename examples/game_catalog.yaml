@@ -1,0 +1,139 @@
+# Home Assistant package: game names for the Nintendo Switch Card.
+# Save as /config/packages/nintendo_switch_game_catalog.yaml (packages must be
+# enabled), check the configuration and restart Home Assistant once (the
+# shell_command integration cannot be reloaded).
+#
+# The console (Switch HA Native) only needs to publish the Title ID. The name
+# shown is, in this order:
+#   1. the own catalog (homebrew, ports, forwarders, corrections), edited from
+#      the card (press and hold the current game) or with the script below;
+#   2. the official list: copy home-assistant/titles.txt of
+#      https://github.com/rachosol/switch-ha-native-port to
+#      /config/nintendo_switch/titles.txt ("TitleID;Name" lines, UTF-8);
+#   3. the name the console publishes, then the Title ID itself.
+# The catalog is a trigger-based template sensor: Home Assistant restores its
+# state and attributes after a restart or a template reload.
+#
+# Adjust the two console entities below if yours have a suffix such as _2:
+#   sensor.nintendo_switch_current_game_id, sensor.nintendo_switch_current_game
+# and use sensor.nintendo_switch_current_game_name as the card's current_game.
+
+shell_command:
+  # awk exits 0 even when the ID is not found; the ID is validated first.
+  nintendo_switch_lookup_title: >-
+    awk -v id={{ title_id }} 'index($0, id ";")==1 {print substr($0, 18); exit}' /config/nintendo_switch/titles.txt
+
+automation:
+  - id: nintendo_switch_lookup_official_name
+    alias: Nintendo Switch - look up the official game name
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: sensor.nintendo_switch_current_game_id
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    variables:
+      tid: "{{ states('sensor.nintendo_switch_current_game_id') | string | upper | trim }}"
+    conditions:
+      - condition: template
+        value_template: "{{ tid is match('^[0-9A-F]{16}$') }}"
+    actions:
+      - action: shell_command.nintendo_switch_lookup_title
+        data:
+          title_id: "{{ tid }}"
+        response_variable: lookup
+        continue_on_error: true
+      - event: nintendo_switch_official_name
+        event_data:
+          title_id: "{{ tid }}"
+          name: >-
+            {{ (lookup.stdout | default('') | string | trim) if lookup is defined and lookup is mapping else '' }}
+
+script:
+  nintendo_switch_catalog_save:
+    alias: Nintendo Switch - save game in the catalog
+    icon: mdi:book-plus-outline
+    mode: queued
+    max: 20
+    fields:
+      title_id:
+        name: Title ID
+        description: 16 hexadecimal digits
+        required: true
+        selector:
+          text:
+      name:
+        name: Name
+        description: Empty to delete the entry
+        selector:
+          text:
+    sequence:
+      - variables:
+          tid: "{{ title_id | default('', true) | string | upper | trim }}"
+          game_name: "{{ (name | default('', true) | string | trim)[:80] }}"
+      - condition: template
+        value_template: "{{ tid is match('^[0-9A-F]{16}$') }}"
+      - event: nintendo_switch_catalog
+        event_data:
+          title_id: "{{ tid }}"
+          name: "{{ game_name }}"
+
+template:
+  - triggers:
+      - trigger: event
+        event_type: nintendo_switch_catalog
+    sensor:
+      - name: Nintendo Switch game catalog
+        unique_id: nintendo_switch_game_catalog
+        default_entity_id: sensor.nintendo_switch_game_catalog
+        icon: mdi:book-open-variant
+        unit_of_measurement: games
+        state: >-
+          {% set current = this.attributes.games if this.attributes.games is defined and this.attributes.games is mapping else {} %}
+          {% set tid = trigger.event.data.title_id | string | upper %}
+          {% set game_name = trigger.event.data.name | default('', true) | string | trim %}
+          {% set ns = namespace(n=0) %}
+          {% for k in current if k != tid %}{% set ns.n = ns.n + 1 %}{% endfor %}
+          {{ ns.n + (1 if game_name else 0) }}
+        attributes:
+          games: >-
+            {% set current = this.attributes.games if this.attributes.games is defined and this.attributes.games is mapping else {} %}
+            {% set tid = trigger.event.data.title_id | string | upper %}
+            {% set game_name = trigger.event.data.name | default('', true) | string | trim %}
+            {% set ns = namespace(d={}) %}
+            {% for k, v in current.items() if k != tid %}{% set ns.d = dict(ns.d, **{k: v}) %}{% endfor %}
+            {% if game_name %}{% set ns.d = dict(ns.d, **{tid: game_name}) %}{% endif %}
+            {{ ns.d }}
+
+  - triggers:
+      - trigger: event
+        event_type: nintendo_switch_official_name
+    sensor:
+      - name: Nintendo Switch official game name
+        unique_id: nintendo_switch_official_game_name
+        default_entity_id: sensor.nintendo_switch_official_game_name
+        icon: mdi:format-list-bulleted
+        state: >-
+          {% set n = trigger.event.data.name | default('', true) | string | trim %}
+          {{ n[:250] if n else 'not_found' }}
+        attributes:
+          title_id: "{{ trigger.event.data.title_id | string | upper }}"
+
+  - sensor:
+      - name: Nintendo Switch current game name
+        unique_id: nintendo_switch_current_game_name
+        default_entity_id: sensor.nintendo_switch_current_game_name
+        icon: mdi:gamepad-variant-outline
+        state: >-
+          {% set tid = states('sensor.nintendo_switch_current_game_id') | upper %}
+          {% set cat = state_attr('sensor.nintendo_switch_game_catalog', 'games') %}
+          {% set ofi = states('sensor.nintendo_switch_official_game_name') %}
+          {% set console = states('sensor.nintendo_switch_current_game') %}
+          {% if cat is mapping and tid in cat %}{{ cat[tid] }}
+          {% elif state_attr('sensor.nintendo_switch_official_game_name', 'title_id') == tid and ofi not in ['not_found', 'unknown', 'unavailable', ''] %}{{ ofi }}
+          {% elif console not in ['unknown', 'unavailable', 'Unknown', ''] and console | upper != tid %}{{ console }}
+          {% else %}{{ tid if tid is match('^[0-9A-F]{16}$') else console }}{% endif %}
+        attributes:
+          title_id: "{{ states('sensor.nintendo_switch_current_game_id') | upper }}"

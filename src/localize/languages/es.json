@@ -32,5 +32,18 @@
   "error": {
     "no_entity": "Falta la configuración de entidad requerida",
     "invalid_config": "Configuración no válida"
+  },
+  "catalog": {
+    "title": "Nombre del juego",
+    "hint": "Mantén presionado para nombrar este juego",
+    "placeholder": "Nombre del juego",
+    "save": "Guardar",
+    "delete": "Borrar",
+    "cancel": "Cancelar",
+    "list": "Catálogo",
+    "empty": "El catálogo está vacío",
+    "edit_hint": "Mantén presionado el juego para editar su nombre",
+    "saved": "Guardado en Home Assistant",
+    "error": "No se pudo guardar"
   }
 }

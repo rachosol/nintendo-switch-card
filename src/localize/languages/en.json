@@ -32,5 +32,18 @@
   "error": {
     "no_entity": "Missing required entity configuration",
     "invalid_config": "Invalid configuration"
+  },
+  "catalog": {
+    "title": "Game name",
+    "hint": "Press and hold to name this game",
+    "placeholder": "Game name",
+    "save": "Save",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "list": "Catalog",
+    "empty": "The catalog is empty",
+    "edit_hint": "Press and hold the game to edit its name",
+    "saved": "Saved in Home Assistant",
+    "error": "Could not save"
   }
 }

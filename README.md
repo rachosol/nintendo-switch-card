@@ -17,6 +17,7 @@ This port is based on the original [Nintendo Switch Card by Hudson Brendon](http
 - Header with only charging state and battery percentage; voltage is shown once in the lower metrics.
 - White Joy-Con illustration, matching a white-console setup.
 - Current game, including title IDs resolved by Switch HA Native.
+- Optional **game catalog in Home Assistant** (`catalog_entity` + `catalog_script`): press and hold the current game to name a homebrew, port or unknown title, or to correct a name, without removing the SD card. The catalog takes priority over the console's name and lists every saved entry for later edits.
 - Console state derived from the reported game and charging entities. Telemetry
   cadence is intentionally not used to infer whether the console is asleep:
   it is lower both in sleep and while running only on battery.
@@ -72,6 +73,42 @@ entity: nintendo_switch
 power_switch: switch.nintendo_switch
 ```
 
+### Game catalog in Home Assistant
+
+Keep every game name in Home Assistant instead of `titles.txt` on the SD card
+(homebrew, ports and forwarders are otherwise shown by their 16-digit title
+ID, and editing the SD card means removing it):
+
+1. Copy `home-assistant/titles.txt` of
+   [Switch HA Native](https://github.com/rachosol/switch-ha-native-port) to
+   `/config/nintendo_switch/titles.txt` (official list, about 17,700 titles).
+2. Copy [`examples/game_catalog.yaml`](examples/game_catalog.yaml) to
+   `/config/packages/`, adjust the two console entity IDs at its top, check
+   the configuration and restart Home Assistant once. It creates
+   `script.nintendo_switch_catalog_save` (fields `title_id` and `name`; an
+   empty name deletes the entry), `sensor.nintendo_switch_game_catalog`
+   (attribute `games`, restored after a restart), the official-list lookup and
+   `sensor.nintendo_switch_current_game_name` (catalog, then official list,
+   then the console's name, then the Title ID).
+3. Point the card at them:
+
+```yaml
+type: custom:nintendo-switch-card
+entity: nintendo_switch
+entities:
+  current_game: sensor.nintendo_switch_current_game_name
+catalog_entity: sensor.nintendo_switch_game_catalog
+catalog_script: script.nintendo_switch_catalog_save
+```
+
+When the console reports a title only by its ID, the card shows "Press and
+hold to name this game". Press and hold the game line (right click or Enter
+also work) to open the editor: type the name and **Save**. The same editor
+corrects or deletes a saved name, and **Catalog** lists every entry so any of
+them can be edited, not only the current game. A catalog name also overrides a
+name the console already knows. Without these two options the card is
+read-only, as before.
+
 ## Development
 
 ```bash
@@ -98,5 +135,7 @@ Conserva el nombre `custom:nintendo-switch-card` para compatibilidad. El encabez
 Este port se basa en el proyecto original [Nintendo Switch Card de Hudson Brendon](https://github.com/hudsonbrendon/nintendo-switch-card). Su código, diseño y licencia MIT son la base de este trabajo derivado; el aviso de copyright original se conserva en [LICENSE](LICENSE).
 
 Para instalarla, copia `dist/nintendo-switch-card.js` a `/config/www/`, añade `/local/nintendo-switch-card.js` como recurso JavaScript y agrega una tarjeta al dashboard. La configuración de ejemplo en inglés es válida también en español. Si Home Assistant añade el sufijo `_2` tras una limpieza MQTT, usa los IDs reales de tu registro de entidades en la sección `entities`.
+
+**Nombres de juegos en Home Assistant.** Para no depender de `titles.txt` en la SD, copia la lista oficial (`home-assistant/titles.txt` de [Switch HA Native](https://github.com/rachosol/switch-ha-native-port)) a `/config/nintendo_switch/titles.txt` y [`examples/game_catalog.yaml`](examples/game_catalog.yaml) a `/config/packages/`, reinicia Home Assistant una vez y configura en la tarjeta `entities.current_game: sensor.nintendo_switch_current_game_name`, `catalog_entity` y `catalog_script` (ver la sección en inglés). Mantén presionado el juego para nombrarlo o corregirlo; **Catálogo** lista todas las entradas para editarlas o borrarlas. El nombre del catálogo tiene prioridad sobre el de la consola.
 
 La licencia MIT original se conserva en [LICENSE](LICENSE) y la atribución del port está en [NOTICE.md](NOTICE.md).

@@ -140,4 +140,80 @@ export const cardStyles = css`
     .header-item.battery-low { animation: none; }
     .stat, .tool { transition: none; }
   }
+  .state.editable {
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  .catalog-hint {
+    text-align: center;
+    font-size: 12px;
+    color: var(--secondary-text-color, #666);
+    padding: 2px 16px 0;
+  }
+  .catalog-hint.ok { color: #00a854; }
+  .catalog-hint.error { color: #d32f2f; }
+  .catalog {
+    margin: 8px 16px 4px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--secondary-background-color, rgba(0, 0, 0, 0.04));
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .catalog-title { font-weight: 600; font-size: 14px; }
+  .catalog-id {
+    font-family: var(--code-font-family, monospace);
+    font-size: 12px;
+    color: var(--secondary-text-color, #666);
+  }
+  .catalog-input {
+    font: inherit;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--divider-color, #ccc);
+    background: var(--card-background-color, #fff);
+    color: var(--primary-text-color, #000);
+  }
+  .catalog-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .catalog button {
+    font: inherit;
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--divider-color, #ccc);
+    background: transparent;
+    color: var(--primary-text-color, #000);
+    cursor: pointer;
+  }
+  .catalog button.catalog-save {
+    background: var(--primary-color, #03a9f4);
+    border-color: var(--primary-color, #03a9f4);
+    color: var(--text-primary-color, #fff);
+  }
+  .catalog button.catalog-delete { color: #d32f2f; border-color: #d32f2f; }
+  .catalog button:disabled { opacity: 0.5; cursor: default; }
+  .catalog button.catalog-toggle { align-self: flex-start; border: none; padding: 4px 0; color: var(--primary-color, #03a9f4); }
+  .catalog-list { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; }
+  .catalog-list li + li { border-top: 1px solid var(--divider-color, #ddd); }
+  .catalog button.catalog-entry {
+    width: 100%;
+    border: none;
+    border-radius: 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    padding: 8px 4px;
+  }
+  .catalog button.catalog-entry.current { font-weight: 600; }
+  .entry-id {
+    font-family: var(--code-font-family, monospace);
+    font-size: 11px;
+    color: var(--secondary-text-color, #666);
+    white-space: nowrap;
+  }
 `;
