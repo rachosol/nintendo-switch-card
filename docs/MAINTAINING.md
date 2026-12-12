@@ -37,7 +37,8 @@ Release notes (`notes.md`) contain:
 - what's new, in user terms;
 - a screenshot link pinned to the tag, e.g. `https://github.com/rachosol/nintendo-switch-card/blob/vX.Y.Z/assets/card.png`;
 - install: HACS custom repository (Dashboard) or manual download of `nintendo-switch-card.js`;
-- the Home Assistant version it was tested on.
+- the Home Assistant version it was tested on;
+- **all three languages:** English first, then `## Español` and `## Português (Brasil)` sections with the full text (not a summary), separated by `---`, like the README.
 
 ## Updating the README
 
