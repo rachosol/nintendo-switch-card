@@ -45,5 +45,27 @@
     "edit_hint": "Mantén presionado el juego para editar su nombre",
     "saved": "Guardado en Home Assistant",
     "error": "No se pudo guardar"
+  },
+  "editor": {
+    "entity": "Prefijo de entidades (p. ej. nintendo_switch)",
+    "name": "Nombre",
+    "theme": "Colores de la consola",
+    "colors": "Colores propios",
+    "colors_left": "Joy-Con izquierdo",
+    "colors_right": "Joy-Con derecho",
+    "colors_body": "Frente de la consola / carcasa Lite",
+    "colors_buttons": "Botones y palancas (Lite)",
+    "reset_colors": "Quitar colores propios",
+    "power_switch": "Enchufe del cargador (opcional)",
+    "catalog": "Catálogo de juegos",
+    "catalog_entity": "Sensor del catálogo",
+    "catalog_script": "Guion para guardar",
+    "entities": "Entidades personalizadas",
+    "language": "Idioma",
+    "language_auto": "Idioma de Home Assistant",
+    "compact": "Compacta (sin métricas ni barra)",
+    "image": "URL de imagen en lugar del dibujo (opcional)",
+    "yaml_only": "Las métricas, acciones y notify_action se editan en modo YAML.",
+    "loading": "Cargando el editor… Si no aparece, usa el modo YAML."
   }
 }

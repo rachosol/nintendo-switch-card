@@ -25,6 +25,7 @@ This port is based on the original [Nintendo Switch Card by Hudson Brendon](http
 - No controls, refresh button or overflow menu unless an installation explicitly configures an action or a charger switch.
 - Optional **Charger** button (`power_switch`) in the top-right corner that toggles the smart plug feeding the dock or charger, and turns green while it is on.
 - Console colours for 33 official editions (`theme`) plus your own (`colors`).
+- Visual editor (Home Assistant's own form): prefix, name, colours, charger plug, game catalog, entity overrides, language, compact mode and image. Stats, actions and `notify_action` stay in YAML mode.
 - English, Spanish and Brazilian Portuguese user interface.
 - Explicit entity overrides for installations whose Home Assistant entity IDs include a suffix such as `_2` after a prior MQTT discovery cleanup.
 
@@ -35,6 +36,8 @@ This port is based on the original [Nintendo Switch Card by Hudson Brendon](http
 3. Add the card to a dashboard.
 
 ## Configuration
+
+Everything except `stats`, `actions` and `notify_action` can be set from the visual editor (**Edit card**); the YAML below is equivalent.
 
 For a standard clean MQTT discovery, the prefix is enough:
 
@@ -158,7 +161,7 @@ This is a derivative port of Hudson Brendon's Nintendo Switch Card. The upstream
 
 Port independiente de la tarjeta Lovelace [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-switch-card), adaptado por [rachosol](https://github.com/rachosol) para la telemetría MQTT nativa de [Switch HA Native](https://github.com/rachosol/switch-ha-native-port).
 
-Conserva el nombre `custom:nintendo-switch-card` para compatibilidad. El encabezado muestra únicamente estado de carga y porcentaje de batería; el voltaje se muestra una sola vez en las métricas inferiores. Además presenta juego actual, estado de consola, temperatura, salud y pulso de telemetría. La cadencia de telemetría no se usa para inferir reposo: es menor tanto en reposo como cuando la consola funciona sólo con batería. La ilustración predeterminada es la OLED blanca; `theme` elige los colores de 33 ediciones oficiales (Switch, OLED y Lite, ver la tabla en inglés) y `colors` permite colores propios (`left`, `right`, `body`, `buttons`). Sin acciones configuradas, la tarjeta no muestra botón de recarga, menú, submenú ni barra de controles. Con la opción `power_switch` (por ejemplo `power_switch: switch.nintendo_switch`, el enchufe inteligente que alimenta la base o el cargador) muestra arriba a la derecha un botón **Cargador** que lo enciende y apaga (`<dominio>.toggle`), se resalta en verde mientras está encendido y queda deshabilitado si el enchufe no está disponible. Las funciones retiradas del esquema antiguo (streaming, notificaciones, controles remotos, audio, mandos y tipo de cargador) no forman parte de este port.
+Conserva el nombre `custom:nintendo-switch-card` para compatibilidad. El encabezado muestra únicamente estado de carga y porcentaje de batería; el voltaje se muestra una sola vez en las métricas inferiores. Además presenta juego actual, estado de consola, temperatura, salud y pulso de telemetría. La cadencia de telemetría no se usa para inferir reposo: es menor tanto en reposo como cuando la consola funciona sólo con batería. Tiene editor visual (formulario nativo de Home Assistant) para todo salvo métricas, acciones y `notify_action`, que siguen en YAML. La ilustración predeterminada es la OLED blanca; `theme` elige los colores de 33 ediciones oficiales (Switch, OLED y Lite, ver la tabla en inglés) y `colors` permite colores propios (`left`, `right`, `body`, `buttons`). Sin acciones configuradas, la tarjeta no muestra botón de recarga, menú, submenú ni barra de controles. Con la opción `power_switch` (por ejemplo `power_switch: switch.nintendo_switch`, el enchufe inteligente que alimenta la base o el cargador) muestra arriba a la derecha un botón **Cargador** que lo enciende y apaga (`<dominio>.toggle`), se resalta en verde mientras está encendido y queda deshabilitado si el enchufe no está disponible. Las funciones retiradas del esquema antiguo (streaming, notificaciones, controles remotos, audio, mandos y tipo de cargador) no forman parte de este port.
 
 ## Proyecto original
 

@@ -108,6 +108,43 @@ export const THEMES: Record<string, ConsoleTheme> = {
 
 export const DEFAULT_THEME = "oled_white";
 
+/** Display names for the editor (edition names are kept in English). */
+export const THEME_LABELS: Record<string, string> = {
+  standard_gray: "Switch · Gray",
+  standard_neon: "Switch · Neon Blue / Neon Red",
+  standard_mario_red: "Switch · Super Mario Odyssey (red)",
+  standard_splatoon_2: "Switch · Splatoon 2",
+  standard_neon_blue_yellow: "Switch · Neon Blue / Neon Yellow",
+  standard_neon_purple_orange: "Switch · Neon Purple / Neon Orange",
+  standard_monster_hunter_xx: "Switch · Monster Hunter XX",
+  standard_pokemon_lets_go: "Switch · Pokémon: Let's Go",
+  standard_smash_ultimate: "Switch · Super Smash Bros. Ultimate",
+  standard_diablo_iii: "Switch · Diablo III",
+  standard_dragon_quest_xi_s: "Switch · Dragon Quest XI S",
+  standard_tsum_tsum: "Switch · Disney Tsum Tsum Festival",
+  standard_animal_crossing: "Switch · Animal Crossing: New Horizons",
+  standard_fortnite_wildcat: "Switch · Fortnite Wildcat",
+  standard_fortnite_fleet_force: "Switch · Fortnite Fleet Force",
+  standard_mario_red_blue: "Switch · Mario Red & Blue",
+  standard_monster_hunter_rise: "Switch · Monster Hunter Rise",
+  oled_white: "OLED · White",
+  oled_neon: "OLED · Neon Blue / Neon Red",
+  oled_splatoon_3: "OLED · Splatoon 3",
+  oled_pokemon_scarlet_violet: "OLED · Pokémon Scarlet & Violet",
+  oled_zelda_totk: "OLED · Zelda: Tears of the Kingdom",
+  oled_mario_red: "OLED · Mario Red",
+  lite_turquoise: "Lite · Turquoise",
+  lite_yellow: "Lite · Yellow",
+  lite_gray: "Lite · Gray",
+  lite_coral: "Lite · Coral",
+  lite_blue: "Lite · Blue",
+  lite_pokemon_sword_shield: "Lite · Pokémon Sword & Shield",
+  lite_pokemon_dialga_palkia: "Lite · Pokémon Dialga & Palkia",
+  lite_animal_crossing_isabelle: "Lite · Animal Crossing (Isabelle)",
+  lite_animal_crossing_timmy_tommy: "Lite · Animal Crossing (Timmy & Tommy)",
+  lite_zelda_hyrule: "Lite · Zelda: Hyrule Edition",
+};
+
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 export const isHexColor = (v: unknown): v is string => typeof v === "string" && HEX.test(v);
 

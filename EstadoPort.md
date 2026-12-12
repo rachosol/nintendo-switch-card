@@ -217,3 +217,15 @@ no longer recreates it.
 - `npm run screenshot` (scripts/screenshot.mjs) renders `assets/card.png` and
   `assets/themes.png` with headless Chrome and a mock hass; README now uses them.
 - Tests: 117/117.
+
+## v0.1.14 - Visual editor (2026-12-12)
+
+- `src/editor.ts` now renders Home Assistant's `<ha-form>` (lazy-loaded through
+  `loadCardHelpers` when needed): entity prefix, name, theme dropdown with the
+  33 edition names (`THEME_LABELS`), custom colours (colour pickers, with a
+  reset button), charger plug, catalog sensor/script, entity overrides,
+  language, compact and image. Empty values are removed from the YAML;
+  `stats`, `actions` and `notify_action` are preserved for YAML mode.
+- Editor strings in en/es/pt-BR. Tests: 123/123. Screenshots unchanged (the
+  card itself did not change).
+- First GitHub release: v0.1.14 with `nintendo-switch-card.js` attached.

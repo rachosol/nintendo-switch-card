@@ -45,5 +45,27 @@
     "edit_hint": "Press and hold the game to edit its name",
     "saved": "Saved in Home Assistant",
     "error": "Could not save"
+  },
+  "editor": {
+    "entity": "Entity prefix (e.g. nintendo_switch)",
+    "name": "Name",
+    "theme": "Console colours",
+    "colors": "Custom colours",
+    "colors_left": "Left Joy-Con",
+    "colors_right": "Right Joy-Con",
+    "colors_body": "Console front / Lite shell",
+    "colors_buttons": "Lite buttons and sticks",
+    "reset_colors": "Reset custom colours",
+    "power_switch": "Charger plug (optional)",
+    "catalog": "Game catalog",
+    "catalog_entity": "Catalog sensor",
+    "catalog_script": "Save script",
+    "entities": "Entity overrides",
+    "language": "Language",
+    "language_auto": "Home Assistant language",
+    "compact": "Compact (hide metrics and toolbar)",
+    "image": "Image URL instead of the drawing (optional)",
+    "yaml_only": "Stats, actions and notify_action are edited in YAML mode.",
+    "loading": "Loading the editor… If it does not appear, use YAML mode."
   }
 }
