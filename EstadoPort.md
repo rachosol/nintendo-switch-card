@@ -229,3 +229,11 @@ no longer recreates it.
 - Editor strings in en/es/pt-BR. Tests: 123/123. Screenshots unchanged (the
   card itself did not change).
 - First GitHub release: v0.1.14 with `nintendo-switch-card.js` attached.
+
+## v0.1.15 - Real proportions (2026-12-12)
+
+The owner found the console too stretched (the drawing was 3.4:1). The SVG is
+now drawn at real scale (1 mm = 2.5 units, viewBox 600 x 264): Switch with
+Joy-Con 239 x 102 mm, Joy-Con 35.9 mm wide, 6.2" panel (137 x 77 mm), OLED 7"
+panel (155 x 87 mm), Lite 208 x 91.1 mm with a 5.5" panel. Sticks, buttons and
+decorations were re-placed at that scale. Screenshots regenerated; 123/123 tests.

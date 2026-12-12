@@ -228,14 +228,26 @@ function shared(theme: ConsoleTheme): SVGTemplateResult {
     </radialGradient>`;
 }
 
-const JC_L = "M 22 14 Q 4 14 4 36 L 4 164 Q 4 186 22 186 L 60 186 L 60 14 Z";
-const JC_R = "M 540 14 L 540 186 L 578 186 Q 596 186 596 164 L 596 36 Q 596 14 578 14 Z";
+/* Geometry at real scale: 1 mm = 2.5 units. Switch with Joy-Con 239 x 102 mm
+ * (OLED 242 x 102), Joy-Con 35.9 mm wide; Lite 208 x 91.1 mm. Screens: 6.2"
+ * (137 x 77 mm), OLED 7" (155 x 87 mm), Lite 5.5" (122 x 68.5 mm). */
+export const VIEWBOX = "0 0 600 264";
+const TOP = 4;
+const H = 255;
+const BOTTOM = TOP + H;
+const JC_W = 90;
+const JC_L = `M ${1 + JC_W} ${TOP} L 31 ${TOP} Q 1 ${TOP} 1 ${TOP + 30} L 1 ${BOTTOM - 30} Q 1 ${BOTTOM} 31 ${BOTTOM} L ${1 + JC_W} ${BOTTOM} Z`;
+const RX0 = 599 - JC_W;
+const JC_R = `M ${RX0} ${TOP} L ${RX0} ${BOTTOM} L 569 ${BOTTOM} Q 599 ${BOTTOM} 599 ${BOTTOM - 30} L 599 ${TOP + 30} Q 599 ${TOP} 569 ${TOP} Z`;
+// Control centres
+const LX = 46; // left Joy-Con centre line
+const RX = RX0 + 45; // right Joy-Con centre line
 
 function slime(x: number, y: number): SVGTemplateResult {
   return svg`<g>
-    <path d="M ${x - 6} ${y + 4} Q ${x - 6} ${y - 2} ${x} ${y - 8} Q ${x + 6} ${y - 2} ${x + 6} ${y + 4} Q ${x} ${y + 6} ${x - 6} ${y + 4} Z"
-      fill="#5ab4ff" stroke="#e8f4ff" stroke-width="0.8"/>
-    <circle cx=${x - 2} cy=${y} r="0.9" fill="#0a1a3a"/><circle cx=${x + 2} cy=${y} r="0.9" fill="#0a1a3a"/>
+    <path d="M ${x - 8} ${y + 5} Q ${x - 8} ${y - 3} ${x} ${y - 11} Q ${x + 8} ${y - 3} ${x + 8} ${y + 5} Q ${x} ${y + 8} ${x - 8} ${y + 5} Z"
+      fill="#5ab4ff" stroke="#e8f4ff" stroke-width="1"/>
+    <circle cx=${x - 3} cy=${y} r="1.2" fill="#0a1a3a"/><circle cx=${x + 3} cy=${y} r="1.2" fill="#0a1a3a"/>
   </g>`;
 }
 
@@ -244,39 +256,39 @@ function joyConDecorations(theme: ConsoleTheme): SVGTemplateResult[] {
   for (const d of theme.decorations ?? []) {
     switch (d) {
       case "cross_lines":
-        out.push(svg`<g stroke="#ffffff" stroke-width="2" opacity="0.85" fill="none">
-          <line x1="4" y1="128" x2="60" y2="128"/><line x1="46" y1="14" x2="46" y2="186"/>
-          <line x1="540" y1="100" x2="596" y2="100"/><line x1="556" y1="14" x2="556" y2="186"/>
+        out.push(svg`<g stroke="#ffffff" stroke-width="3" opacity="0.85" fill="none">
+          <line x1="1" y1="112" x2=${1 + JC_W} y2="112"/><line x1=${LX + 22} y1=${TOP} x2=${LX + 22} y2=${BOTTOM}/>
+          <line x1=${RX0} y1="112" x2="599" y2="112"/><line x1=${RX - 22} y1=${TOP} x2=${RX - 22} y2=${BOTTOM}/>
         </g>`);
         break;
       case "slimes":
-        out.push(svg`${slime(16, 68)}${slime(46, 132)}${slime(20, 172)}${slime(586, 98)}${slime(556, 116)}${slime(584, 172)}`);
+        out.push(svg`${slime(20, 112)}${slime(74, 200)}${slime(22, 236)}${slime(582, 122)}${slime(530, 112)}${slime(578, 236)}`);
         break;
       case "gold_engraving":
-        out.push(svg`<g stroke="#c9a44c" stroke-width="1.1" fill="none" opacity="0.9">
-          <path d="M 10 70 Q 30 60 54 72 M 10 132 Q 30 124 54 136 M 14 176 Q 32 166 54 178"/>
-          <path d="M 546 92 Q 566 84 590 96 M 546 112 Q 568 104 590 116 M 548 176 Q 566 168 590 178"/>
+        out.push(svg`<g stroke="#c9a44c" stroke-width="1.6" fill="none" opacity="0.9">
+          <path d="M 10 112 Q 46 98 84 114 M 10 196 Q 46 184 84 200 M 18 242 Q 46 230 84 244"/>
+          <path d="M 516 112 Q 554 98 592 114 M 516 128 Q 554 116 592 130 M 556 242 Q 574 232 592 240"/>
         </g>`);
         break;
       case "zelda":
-        out.push(svg`<g fill="none" stroke-width="1.4">
-          <path d="M 8 66 Q 32 58 56 70 Q 32 78 8 66 Z M 10 134 Q 30 126 54 138" stroke="#2f6b4f"/>
-          <path d="M 12 172 Q 32 164 54 176" stroke="#f4f1e6"/>
-          <path d="M 544 94 Q 568 86 592 98 Q 568 106 544 94 Z M 546 114 Q 566 106 590 118" stroke="#2f6b4f"/>
-          <path d="M 546 176 Q 566 168 590 178" stroke="#f4f1e6"/>
+        out.push(svg`<g fill="none" stroke-width="2">
+          <path d="M 8 112 Q 46 98 86 114 Q 46 126 8 112 Z M 10 196 Q 46 184 84 200" stroke="#2f6b4f"/>
+          <path d="M 18 242 Q 46 230 84 244" stroke="#f4f1e6"/>
+          <path d="M 514 112 Q 554 98 594 114 Q 554 126 514 112 Z M 516 128 Q 554 116 592 130" stroke="#2f6b4f"/>
+          <path d="M 556 242 Q 574 232 592 240" stroke="#f4f1e6"/>
         </g>`);
         break;
       case "pokemon_emblems":
-        out.push(svg`<circle cx="32" cy="172" r="7" fill="#ff8a1f" opacity="0.95"/>
-          <circle cx="32" cy="172" r="3" fill="none" stroke="#fff3e0" stroke-width="1.2"/>
-          <circle cx="572" cy="104" r="7" fill="#5a1f8c" opacity="0.95"/>
-          <circle cx="572" cy="104" r="3" fill="none" stroke="#efe3ff" stroke-width="1.2"/>`);
+        out.push(svg`<circle cx=${LX} cy="236" r="10" fill="#ff8a1f" opacity="0.95"/>
+          <circle cx=${LX} cy="236" r="4" fill="none" stroke="#fff3e0" stroke-width="1.6"/>
+          <circle cx=${RX + 12} cy="118" r="10" fill="#5a1f8c" opacity="0.95"/>
+          <circle cx=${RX + 12} cy="118" r="4" fill="none" stroke="#efe3ff" stroke-width="1.6"/>`);
         break;
       case "mickey_home":
-        out.push(svg`<circle cx="547" cy="153" r="3" fill="#0a0a0a"/><circle cx="557" cy="153" r="3" fill="#0a0a0a"/>`);
+        out.push(svg`<circle cx=${RX - 25} cy="211" r="4.5" fill="#0a0a0a"/><circle cx=${RX - 11} cy="211" r="4.5" fill="#0a0a0a"/>`);
         break;
       case "circle_home":
-        out.push(svg`<circle cx="552" cy="158" r="7.5" fill="none" stroke="#f5d200" stroke-width="1.5"/>`);
+        out.push(svg`<circle cx=${RX - 18} cy="218" r="11.5" fill="none" stroke="#f5d200" stroke-width="2"/>`);
         break;
       default:
         break;
@@ -290,52 +302,50 @@ function renderJoyConModel(theme: ConsoleTheme): SVGTemplateResult {
   const strokeR = shade(base(theme.right), -0.22);
   const accentL = luminance(base(theme.left)) > 0.6 ? "#9aa2a6" : shade(base(theme.left), -0.55);
   const accentR = luminance(base(theme.right)) > 0.6 ? "#5d666b" : shade(base(theme.right), -0.55);
-  // OLED: slimmer bezel around a larger panel.
   const isOled = theme.model === "oled";
-  const bezel = isOled ? { x: 71, y: 20, w: 458, h: 160 } : { x: 75, y: 22, w: 450, h: 156 };
-  const panel = isOled ? { x: 79, y: 26, w: 442, h: 148 } : { x: 87, y: 30, w: 426, h: 140 };
+  const tablet = { x: 1 + JC_W, w: RX0 - 1 - JC_W }; // 418 units = 167 mm
+  const cx = tablet.x + tablet.w / 2;
+  const cy = TOP + H / 2;
+  // Visible panel (16:9) and the black ring around it.
+  const panel = isOled ? { w: 388, h: 218 } : { w: 342, h: 192 };
+  const ring = isOled ? 6 : 10;
+  const abxy = (x: number, y: number, t: string) => svg`
+    <circle cx=${x} cy=${y} r="9.5" fill="url(#nscBtn)"/>
+    <text x=${x} y=${y + 3.8} font-size="10" fill="#aaa" text-anchor="middle" font-weight="bold">${t}</text>`;
   return svg`
-<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-model=${theme.model}>
+<svg viewBox=${VIEWBOX} xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-model=${theme.model}>
   <defs>${shared(theme)}</defs>
-  <ellipse cx="300" cy="194" rx="270" ry="5" fill="#000" opacity="0.18"/>
-  <!-- Joy-Con L -->
-  <path class="joycon-left" d=${JC_L} fill="url(#nscPaintL)" stroke=${strokeL} stroke-width="1.2"/>
-  <path d=${JC_L} fill="url(#nscShadeL)"/>
-  <circle cx="22" cy="42" r="11" fill="url(#nscStick)"/>
-  <circle cx="22" cy="42" r="8" fill="#0a0a0a"/>
-  <circle cx="32" cy="86" r="5" fill="url(#nscBtn)"/>
-  <circle cx="32" cy="116" r="5" fill="url(#nscBtn)"/>
-  <circle cx="18" cy="101" r="5" fill="url(#nscBtn)"/>
-  <circle cx="46" cy="101" r="5" fill="url(#nscBtn)"/>
-  <rect x="44" y="38" width="9" height="2" rx="1" fill=${accentL}/>
-  <rect x="42" y="148" width="9" height="9" rx="1.5" fill="url(#nscBtn)"/>
+  <ellipse cx="300" cy=${BOTTOM + 2} rx="285" ry="4" fill="#000" opacity="0.18"/>
   <!-- Tablet -->
-  <rect x="60" y="14" width="3" height="172" fill="#000" opacity="0.55"/>
-  <rect class="body" x="63" y="6" width="474" height="188" rx="10" fill="url(#nscBody)"/>
-  <rect x=${bezel.x} y=${bezel.y} width=${bezel.w} height=${bezel.h} rx="4" fill="#040404"/>
-  <rect x=${panel.x} y=${panel.y} width=${panel.w} height=${panel.h} rx="2" fill="#0c0c0c"/>
-  <rect x="294" y="190" width="14" height="2" rx="1" fill="#000" opacity="0.7"/>
+  <rect class="body" x=${tablet.x - 4} y=${TOP} width=${tablet.w + 8} height=${H} rx="8" fill="url(#nscBody)"/>
+  <rect x=${cx - panel.w / 2 - ring} y=${cy - panel.h / 2 - ring} width=${panel.w + ring * 2} height=${panel.h + ring * 2} rx="4" fill="#040404"/>
+  <rect x=${cx - panel.w / 2} y=${cy - panel.h / 2} width=${panel.w} height=${panel.h} rx="2" fill="#0c0c0c"/>
+  <!-- Joy-Con L -->
+  <path class="joycon-left" d=${JC_L} fill="url(#nscPaintL)" stroke=${strokeL} stroke-width="1.5"/>
+  <path d=${JC_L} fill="url(#nscShadeL)"/>
+  <rect x=${1 + JC_W - 3} y=${TOP} width="3" height=${H} fill="#000" opacity="0.35"/>
+  <circle cx=${LX} cy="70" r="20" fill="url(#nscStick)"/>
+  <circle cx=${LX} cy="70" r="14" fill="#0a0a0a"/>
+  <circle cx=${LX} cy="133" r="9" fill="url(#nscBtn)"/>
+  <circle cx=${LX} cy="183" r="9" fill="url(#nscBtn)"/>
+  <circle cx=${LX - 25} cy="158" r="9" fill="url(#nscBtn)"/>
+  <circle cx=${LX + 25} cy="158" r="9" fill="url(#nscBtn)"/>
+  <rect x="64" y="21" width="14" height="4" rx="2" fill=${accentL}/>
+  <rect x="58" y="211" width="15" height="15" rx="2.5" fill="url(#nscBtn)"/>
   <!-- Joy-Con R -->
-  <rect x="537" y="14" width="3" height="172" fill="#000" opacity="0.55"/>
-  <path class="joycon-right" d=${JC_R} fill="url(#nscPaintR)" stroke=${strokeR} stroke-width="1.2"/>
+  <path class="joycon-right" d=${JC_R} fill="url(#nscPaintR)" stroke=${strokeR} stroke-width="1.5"/>
   <path d=${JC_R} fill="url(#nscShadeR)"/>
+  <rect x=${RX0} y=${TOP} width="3" height=${H} fill="#000" opacity="0.35"/>
   ${joyConDecorations(theme)}
-  <circle cx="572" cy="42" r="6" fill="url(#nscBtn)"/>
-  <text x="572" y="45" font-size="7" fill="#aaa" text-anchor="middle" font-weight="bold">X</text>
-  <circle cx="586" cy="56" r="6" fill="url(#nscBtn)"/>
-  <text x="586" y="59" font-size="7" fill="#aaa" text-anchor="middle" font-weight="bold">A</text>
-  <circle cx="558" cy="56" r="6" fill="url(#nscBtn)"/>
-  <text x="558" y="59" font-size="7" fill="#aaa" text-anchor="middle" font-weight="bold">Y</text>
-  <circle cx="572" cy="70" r="6" fill="url(#nscBtn)"/>
-  <text x="572" y="73" font-size="7" fill="#aaa" text-anchor="middle" font-weight="bold">B</text>
-  <circle cx="578" cy="138" r="11" fill="url(#nscStick)"/>
-  <circle cx="578" cy="138" r="8" fill="#0a0a0a"/>
-  <g stroke=${accentR} stroke-width="2" stroke-linecap="round">
-    <line x1="548" y1="38" x2="556" y2="38"/>
-    <line x1="552" y1="34" x2="552" y2="42"/>
+  ${abxy(RX, 45, "X")}${abxy(RX + 25, 70, "A")}${abxy(RX - 25, 70, "Y")}${abxy(RX, 95, "B")}
+  <circle cx=${RX} cy="158" r="20" fill="url(#nscStick)"/>
+  <circle cx=${RX} cy="158" r="14" fill="#0a0a0a"/>
+  <g stroke=${accentR} stroke-width="3.5" stroke-linecap="round">
+    <line x1=${RX - 32} y1="23" x2=${RX - 18} y2="23"/>
+    <line x1=${RX - 25} y1="16" x2=${RX - 25} y2="30"/>
   </g>
-  <circle cx="552" cy="158" r="5" fill="#0a0a0a"/>
-  <circle cx="552" cy="158" r="4.5" fill="none" stroke="#aaa" stroke-width="0.6" opacity="0.4"/>
+  <circle cx=${RX - 18} cy="218" r="8" fill="#0a0a0a"/>
+  <circle cx=${RX - 18} cy="218" r="7" fill="none" stroke="#aaa" stroke-width="0.8" opacity="0.4"/>
 </svg>`;
 }
 
@@ -346,35 +356,40 @@ function renderLite(theme: ConsoleTheme): SVGTemplateResult {
   const label = (c: string) => (luminance(c) > 0.55 ? shade(c, -0.55) : shade(c, 0.6));
   const stroke = shade(theme.body, -0.25);
   const leaf = (theme.decorations ?? []).includes("leaf");
+  // Shell 520 x 228 (208 x 91.1 mm), centred.
+  const x0 = 40;
+  const y0 = 16;
+  const w = 520;
+  const h = 228;
+  const cy = y0 + h / 2;
   const face = (x: number, y: number, t: string) => svg`
-    <circle cx=${x} cy=${y} r="7" fill=${btnR} stroke=${shade(btnR, -0.25)} stroke-width="0.8"/>
-    <text x=${x} y=${y + 2.6} font-size="7.5" fill=${label(btnR)} text-anchor="middle" font-weight="bold">${t}</text>`;
+    <circle cx=${x} cy=${y} r="9.5" fill=${btnR} stroke=${shade(btnR, -0.25)} stroke-width="1"/>
+    <text x=${x} y=${y + 3.6} font-size="10" fill=${label(btnR)} text-anchor="middle" font-weight="bold">${t}</text>`;
   return svg`
-<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-model="lite">
+<svg viewBox=${VIEWBOX} xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-model="lite">
   <defs>${shared(theme)}</defs>
-  <ellipse cx="300" cy="194" rx="235" ry="5" fill="#000" opacity="0.18"/>
-  <rect class="body" x="66" y="10" width="468" height="180" rx="44" fill=${theme.body} stroke=${stroke} stroke-width="1.2"/>
-  <rect x="66" y="10" width="468" height="180" rx="44" fill="url(#nscShadeV)"/>
-  <rect x="150" y="18" width="300" height="164" rx="8" fill="#060606"/>
-  <rect x="162" y="30" width="276" height="140" rx="2" fill="#0c0c0c"/>
+  <ellipse cx="300" cy=${y0 + h + 3} rx="250" ry="4" fill="#000" opacity="0.18"/>
+  <rect class="body" x=${x0} y=${y0} width=${w} height=${h} rx="52" fill=${theme.body} stroke=${stroke} stroke-width="1.5"/>
+  <rect x=${x0} y=${y0} width=${w} height=${h} rx="52" fill="url(#nscShadeV)"/>
+  <rect x="130" y=${cy - 102} width="340" height="204" rx="10" fill="#060606"/>
+  <rect x=${300 - 152.5} y=${cy - 85.5} width="305" height="171" rx="2" fill="#0c0c0c"/>
   <!-- Left controls -->
-  <circle cx="106" cy="56" r="14" fill=${shade(btnL, -0.2)}/>
-  <circle cx="106" cy="56" r="10" fill=${btnL}/>
-  <g fill=${btnL} stroke=${shade(btnL, -0.25)} stroke-width="0.8">
-    <path d="M 102 98 h 8 v 10 h 10 v 8 h -10 v 10 h -8 v -10 h -10 v -8 h 10 Z"/>
-  </g>
-  <rect x="124" y="150" width="9" height="9" rx="1.5" fill=${shade(btn, -0.3)}/>
-  <rect x="128" y="30" width="9" height="2" rx="1" fill=${shade(btn, -0.3)}/>
+  <rect x="104" y="30" width="14" height="4" rx="2" fill=${shade(btn, -0.3)}/>
+  <circle cx="85" cy="72" r="21" fill=${shade(btnL, -0.2)}/>
+  <circle cx="85" cy="72" r="15" fill=${btnL}/>
+  <path d="M 79 132 h 12 v 16 h 16 v 12 h -16 v 16 h -12 v -16 h -16 v -12 h 16 Z"
+    fill=${btnL} stroke=${shade(btnL, -0.25)} stroke-width="1"/>
+  <rect x="96" y="200" width="13" height="13" rx="2.5" fill=${shade(btn, -0.3)}/>
   <!-- Right controls -->
-  ${face(494, 44, "X")}${face(510, 60, "A")}${face(478, 60, "Y")}${face(494, 76, "B")}
-  <circle cx="480" cy="132" r="14" fill=${shade(btnR, -0.2)}/>
-  <circle cx="480" cy="132" r="10" fill=${btnR}/>
-  <circle cx="512" cy="158" r="5" fill=${shade(btn, -0.3)}/>
-  <g stroke=${shade(btn, -0.3)} stroke-width="2" stroke-linecap="round">
-    <line x1="462" y1="32" x2="470" y2="32"/><line x1="466" y1="28" x2="466" y2="36"/>
+  <g stroke=${shade(btn, -0.3)} stroke-width="3.5" stroke-linecap="round">
+    <line x1="482" y1="32" x2="496" y2="32"/><line x1="489" y1="25" x2="489" y2="39"/>
   </g>
+  ${face(515, 56, "X")}${face(537, 78, "A")}${face(493, 78, "Y")}${face(515, 100, "B")}
+  <circle cx="500" cy="160" r="21" fill=${shade(btnR, -0.2)}/>
+  <circle cx="500" cy="160" r="15" fill=${btnR}/>
+  <circle cx="490" cy="210" r="7.5" fill=${shade(btn, -0.3)}/>
   ${leaf
-    ? svg`<path class="leaf" d="M 500 176 Q 500 156 522 150 Q 524 172 500 176 Z M 500 176 L 516 158" fill="#ffffff" stroke="#ffffff" stroke-width="1" opacity="0.95"/>`
+    ? svg`<path class="leaf" d="M 512 228 Q 512 202 540 194 Q 543 222 512 228 Z" fill="#ffffff" opacity="0.95"/>`
     : svg``}
 </svg>`;
 }

@@ -20,8 +20,8 @@ const stops = (svg: SVGSVGElement, id: string) =>
   [...svg.querySelectorAll(`#${id} stop`)].map((s) => s.getAttribute("stop-color"));
 
 describe("handheld artwork", () => {
-  it("uses viewBox 0 0 600 200", () => {
-    expect(mount().getAttribute("viewBox")).toBe("0 0 600 200");
+  it("uses the real-scale viewBox", () => {
+    expect(mount().getAttribute("viewBox")).toBe("0 0 600 264");
   });
 
   it("defaults to the white OLED model", () => {
