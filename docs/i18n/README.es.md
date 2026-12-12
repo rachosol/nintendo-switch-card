@@ -1,0 +1,289 @@
+<div align="center">
+
+# Nintendo Switch Card
+
+**Una tarjeta Lovelace de Home Assistant para una Nintendo Switch que informa por MQTT.**
+
+[![Home Assistant 2024.1+](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-41BDF5?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz/)
+[![Lit 3](https://img.shields.io/badge/Lit-3-324FFF?style=for-the-badge&logo=lit&logoColor=white)](https://lit.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![License MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](#autor-y-licencia)
+[![Latest Release](https://img.shields.io/github/v/release/rachosol/nintendo-switch-card?style=for-the-badge)](https://github.com/rachosol/nintendo-switch-card/releases)
+[![Tests](https://img.shields.io/github/actions/workflow/status/rachosol/nintendo-switch-card/lint.yml?style=for-the-badge&label=Tests)](https://github.com/rachosol/nintendo-switch-card/actions/workflows/lint.yml)
+
+<p><a href="../../README.md">English</a> · <strong>Español</strong> · <a href="README.pt-BR.md">Português (Brasil)</a></p>
+
+</div>
+
+Port de [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-switch-card) de Hudson Brendon, adaptado a la telemetría MQTT nativa que publica [Switch HA Native](https://github.com/rachosol/switch-ha-native-port). El tipo de tarjeta sigue siendo `custom:nintendo-switch-card` por compatibilidad. Las funciones de streaming, notificaciones, encendido remoto, audio, mandos y tipo de cargador del esquema original de Switch Assistant no forman parte de este port.
+
+---
+
+## Capturas de pantalla
+
+<table>
+  <tr>
+    <td align="center" width="40%">
+      <img src="../../assets/card.png" alt="La tarjeta con carga, batería, el botón Cargador, el juego actual y la telemetría" width="100%"><br/>
+      <sub><strong>Tarjeta</strong><br/>Carga, batería y botón Cargador en el encabezado, la consola, el juego actual y las métricas predeterminadas</sub>
+    </td>
+    <td align="center" width="60%">
+      <img src="../../assets/themes.png" alt="Los 33 temas de color de la consola" width="100%"><br/>
+      <sub><strong>Colores de la consola</strong><br/>Los 33 temas: modelo original, modelo OLED y Lite</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Funciones principales
+
+- **Encabezado limpio:** estado de carga y porcentaje de batería, más un botón **Cargador** opcional (`power_switch`) en la esquina superior derecha que enciende y apaga el enchufe inteligente que alimenta la base o el cargador.
+- **Consola en proporciones reales:** la consola se dibuja como SVG a escala real (modelo original, modelo OLED y Lite).
+- **33 temas de color:** `theme` elige una edición oficial; `colors` sustituye los Joy-Con `left` y `right`, el `body` y los `buttons` de la Lite por tus propios colores hexadecimales.
+- **Editor visual:** el formulario propio de Home Assistant (`ha-form`) edita todas las opciones salvo `stats`, `actions` y `notify_action`, que siguen en modo YAML.
+- **Catálogo de juegos en Home Assistant:** mantén presionado el juego actual para nombrar un homebrew, un port o un título desconocido, o para corregir un nombre, sin sacar la tarjeta SD. Los nombres oficiales vienen de la lista que incluye Switch HA Native y se buscan con [`examples/game_catalog.yaml`](../../examples/game_catalog.yaml).
+- **IDs de entidad explícitos:** funciona con IDs de entidad que llevan un sufijo como `_2` tras una limpieza del descubrimiento MQTT.
+- **Métricas predeterminadas:** voltaje, temperatura y salud de la batería, y pulso de telemetría.
+- **Tres idiomas:** interfaz en inglés, español y portugués de Brasil.
+- **Sin ruido:** sin botón de recarga, menú ni barra de herramientas salvo que configures `actions` o haya una entidad de audio disponible.
+
+---
+
+## Instalación y requisitos
+
+**Requisitos**
+
+- Home Assistant 2024.1 o posterior (probado en 2026.12.0).
+- Una Nintendo Switch con [Switch HA Native](https://github.com/rachosol/switch-ha-native-port), que publica la telemetría de la consola en Home Assistant mediante el descubrimiento MQTT. La tarjeta solo lee esas entidades.
+
+### HACS
+
+1. En HACS, abre el menú → **Custom repositories** y añade `https://github.com/rachosol/nintendo-switch-card` con el tipo **Dashboard**.
+2. Descarga **Nintendo Switch Card** y recarga el navegador.
+3. Añade la tarjeta a un panel (**Añadir tarjeta → Nintendo Switch Card**, o el YAML de abajo).
+
+### Manual
+
+1. Descarga `nintendo-switch-card.js` de la [última versión](https://github.com/rachosol/nintendo-switch-card/releases/latest).
+2. Cópialo a `/config/www/` en Home Assistant.
+3. Añade `/local/nintendo-switch-card.js` en **Ajustes → Paneles de control → Recursos** como módulo JavaScript.
+4. Añade la tarjeta a un panel.
+
+---
+
+## Configuración
+
+Todo salvo `stats`, `actions` y `notify_action` se puede ajustar desde el editor visual (**Editar tarjeta**); el YAML de abajo es equivalente. Hace falta `entity` (el prefijo) o bien `entities.battery_level` y `entities.is_charging`.
+
+### Opciones
+
+| Opción | Tipo | Predeterminado | Descripción |
+| --- | --- | --- | --- |
+| `type` | texto | — | `custom:nintendo-switch-card` |
+| `entity` | texto | — | Prefijo de entidades, p. ej. `nintendo_switch`. Cada clave de entidad se resuelve como `<dominio>.<prefijo>_<sufijo>` (ver abajo). |
+| `entities` | mapa | — | IDs de entidad explícitos por clave; tienen prioridad sobre el prefijo. |
+| `name` | texto | `Nintendo Switch` | Nombre de la consola que muestra la tarjeta. |
+| `theme` | texto | `oled_white` | Tema de color de la consola (ver [Colores de la consola](#colores-de-la-consola)). |
+| `colors` | mapa | — | Colores hexadecimales sobre el tema: `left`, `right`, `body`, `buttons`. |
+| `power_switch` | ID de entidad | — | Entidad de encendido/apagado que se muestra como botón **Cargador** (llama a `<dominio>.toggle`). |
+| `catalog_entity` | ID de entidad | — | Sensor cuyo atributo `games` asocia Title IDs con nombres. |
+| `catalog_script` | ID de entidad | — | `script.*` que guarda una entrada del catálogo (campos `title_id`, `name`; un nombre vacío la borra). |
+| `language` | texto | Idioma de Home Assistant, si no `en` | `en`, `es` o `pt-BR`. |
+| `compact` | booleano | `false` | Oculta las métricas y la barra de herramientas. |
+| `image` | texto | `switch-default` | `switch-default` (el dibujo), una ruta `/local/...` o una URL absoluta que sustituye el dibujo. |
+| `stats` | lista | voltaje, temperatura, salud, telemetría | Hasta 4 elementos: `entity`, `subtitle` (texto, o `stat.voltage`, `stat.temperature`, `stat.health`, `stat.telemetry`…, traducidos), y opcionalmente `unit`, `multiply`, `precision`, `suffix`. Las métricas no disponibles se ocultan. Solo YAML. |
+| `actions` | lista | ninguna | Botones de la barra: `service` (`dominio.servicio`), y opcionalmente `service_data`, `target`, `icon` (predeterminado `mdi:flash`), `name` o `name_key`. Solo YAML. |
+| `notify_action` | mapa | — | `service`, y opcionalmente `target`, `service_data`. Se acepta y el editor lo conserva; la tarjeta actual no lo usa. Solo YAML. |
+
+### Claves de entidad
+
+Con `entity: nintendo_switch`, cada clave se resuelve al ID indicado. Cualquiera se puede sustituir en `entities`.
+
+| Clave | ID de entidad predeterminado | Uso |
+| --- | --- | --- |
+| `battery_level` | `sensor.nintendo_switch_battery_level` | Batería del encabezado (obligatoria) |
+| `is_charging` | `binary_sensor.nintendo_switch_is_charging` | Carga del encabezado y línea de estado (obligatoria) |
+| `battery_voltage` | `sensor.nintendo_switch_battery_voltage` | Métrica predeterminada |
+| `battery_temperature` | `sensor.nintendo_switch_battery_temperature` | Métrica predeterminada |
+| `battery_health` | `sensor.nintendo_switch_battery_health` | Métrica predeterminada |
+| `telemetry_heartbeat` | `sensor.nintendo_switch_telemetry_heartbeat` | Métrica predeterminada |
+| `game_running` | `binary_sensor.nintendo_switch_game_running` | Línea de estado |
+| `current_game` | `sensor.nintendo_switch_current_game` | Nombre del juego |
+| `current_game_id` | `sensor.nintendo_switch_current_game_id` | Title ID para el catálogo |
+| `audio_output` | `sensor.nintendo_switch_audio_output_target` | Icono de altavoz en la barra cuando está disponible |
+| `telemetry_online` | `binary_sensor.nintendo_switch_telemetry_online` | Solo si se define explícitamente en `entities`: con `off` marca el juego en curso como no confirmado |
+| `charger_type` | `sensor.nintendo_switch_charger_type` | Se conserva por compatibilidad; no se muestra |
+| `screen_brightness` | `sensor.nintendo_switch_screen_brightness` | Se conserva por compatibilidad; no se muestra |
+| `screen` | `sensor.nintendo_switch_screen` | Se conserva por compatibilidad; no se muestra |
+| `volume` | `sensor.nintendo_switch_volume` | Se conserva por compatibilidad; no se muestra |
+| `player_count` | `sensor.nintendo_switch_player_count` | Se conserva por compatibilidad; no se muestra |
+
+### Ejemplos
+
+Mínimo, para un descubrimiento MQTT limpio:
+
+```yaml
+type: custom:nintendo-switch-card
+entity: nintendo_switch
+name: Nintendo Switch
+language: en                  # o es, pt-BR
+```
+
+IDs de entidad con sufijo `_2` (usa los IDs que aparecen en **Ajustes → Dispositivos y servicios → Entidades**):
+
+```yaml
+type: custom:nintendo-switch-card
+name: Nintendo Switch
+entities:
+  battery_level: sensor.nintendo_switch_battery_level_2
+  battery_voltage: sensor.nintendo_switch_battery_voltage_2
+  battery_health: sensor.nintendo_switch_battery_health_2
+  battery_temperature: sensor.nintendo_switch_battery_temperature_2
+  is_charging: binary_sensor.nintendo_switch_is_charging_2
+  game_running: binary_sensor.nintendo_switch_game_running_2
+  current_game: sensor.nintendo_switch_current_game_2
+  current_game_id: sensor.nintendo_switch_current_game_id
+  telemetry_heartbeat: sensor.nintendo_switch_telemetry_heartbeat_2
+```
+
+Botón del cargador:
+
+```yaml
+type: custom:nintendo-switch-card
+entity: nintendo_switch
+power_switch: switch.nintendo_switch
+```
+
+Tema y colores:
+
+```yaml
+type: custom:nintendo-switch-card
+entity: nintendo_switch
+theme: standard_neon          # el aspecto de la tarjeta original
+colors:                       # opcional
+  right: "#ff3278"
+```
+
+Catálogo de juegos (ver [Catálogo de juegos en Home Assistant](#catálogo-de-juegos-en-home-assistant)):
+
+```yaml
+type: custom:nintendo-switch-card
+entity: nintendo_switch
+entities:
+  current_game: sensor.nintendo_switch_current_game_name
+catalog_entity: sensor.nintendo_switch_game_catalog
+catalog_script: script.nintendo_switch_catalog_save
+```
+
+---
+
+## Colores de la consola
+
+`theme` elige los colores de una edición oficial (predeterminado `oled_white`). `colors` sustituye cualquiera de ellos con valores hexadecimales: Joy-Con `left` y `right`, `body` (el frontal de la consola, o toda la carcasa de la Lite) y `buttons` (botones y palancas de la Lite). Las ediciones especiales se sugieren solo con formas simples, sin logotipos ni ilustraciones. Una `image` sustituye el dibujo por completo.
+
+**Nintendo Switch**
+
+| Tema | Nombre |
+| --- | --- |
+| `standard_gray` | Switch · Gray |
+| `standard_neon` | Switch · Neon Blue / Neon Red |
+| `standard_mario_red` | Switch · Super Mario Odyssey (red) |
+| `standard_splatoon_2` | Switch · Splatoon 2 |
+| `standard_neon_blue_yellow` | Switch · Neon Blue / Neon Yellow |
+| `standard_neon_purple_orange` | Switch · Neon Purple / Neon Orange |
+| `standard_monster_hunter_xx` | Switch · Monster Hunter XX |
+| `standard_pokemon_lets_go` | Switch · Pokémon: Let's Go |
+| `standard_smash_ultimate` | Switch · Super Smash Bros. Ultimate |
+| `standard_diablo_iii` | Switch · Diablo III |
+| `standard_dragon_quest_xi_s` | Switch · Dragon Quest XI S |
+| `standard_tsum_tsum` | Switch · Disney Tsum Tsum Festival |
+| `standard_animal_crossing` | Switch · Animal Crossing: New Horizons |
+| `standard_fortnite_wildcat` | Switch · Fortnite Wildcat |
+| `standard_fortnite_fleet_force` | Switch · Fortnite Fleet Force |
+| `standard_mario_red_blue` | Switch · Mario Red & Blue |
+| `standard_monster_hunter_rise` | Switch · Monster Hunter Rise |
+
+**Nintendo Switch – modelo OLED**
+
+| Tema | Nombre |
+| --- | --- |
+| `oled_white` | OLED · White |
+| `oled_neon` | OLED · Neon Blue / Neon Red |
+| `oled_splatoon_3` | OLED · Splatoon 3 |
+| `oled_pokemon_scarlet_violet` | OLED · Pokémon Scarlet & Violet |
+| `oled_zelda_totk` | OLED · Zelda: Tears of the Kingdom |
+| `oled_mario_red` | OLED · Mario Red |
+
+**Nintendo Switch Lite**
+
+| Tema | Nombre |
+| --- | --- |
+| `lite_turquoise` | Lite · Turquoise |
+| `lite_yellow` | Lite · Yellow |
+| `lite_gray` | Lite · Gray |
+| `lite_coral` | Lite · Coral |
+| `lite_blue` | Lite · Blue |
+| `lite_pokemon_sword_shield` | Lite · Pokémon Sword & Shield |
+| `lite_pokemon_dialga_palkia` | Lite · Pokémon Dialga & Palkia |
+| `lite_animal_crossing_isabelle` | Lite · Animal Crossing (Isabelle) |
+| `lite_animal_crossing_timmy_tommy` | Lite · Animal Crossing (Timmy & Tommy) |
+| `lite_zelda_hyrule` | Lite · Zelda: Hyrule Edition |
+
+---
+
+## Botón del cargador
+
+Si la base o el cargador se alimenta con un enchufe inteligente, pon su entidad en `power_switch` (`switch`, `input_boolean` o `light` en el editor). La tarjeta muestra entonces un botón **Cargador** en la esquina superior derecha del encabezado. Llama a `<dominio>.toggle` sobre esa entidad (por ejemplo `switch.toggle`), se pone verde mientras el enchufe está encendido y queda deshabilitado mientras el enchufe está `unavailable` o `unknown`. Sin `power_switch` el encabezado muestra solo la carga y la batería.
+
+---
+
+## Catálogo de juegos en Home Assistant
+
+Guarda todos los nombres de juegos en Home Assistant en lugar de `titles.txt` en la tarjeta SD. De lo contrario, los homebrew, ports y forwarders se muestran con su Title ID de 16 dígitos, y editar la SD obliga a sacarla.
+
+1. Copia `home-assistant/titles.txt` de [Switch HA Native](https://github.com/rachosol/switch-ha-native-port) a `/config/nintendo_switch/titles.txt` (la lista oficial, unos 17 700 títulos).
+2. Copia [`examples/game_catalog.yaml`](../../examples/game_catalog.yaml) a `/config/packages/` (los paquetes deben estar habilitados), ajusta los dos IDs de entidad de la consola que hay al principio, comprueba la configuración y reinicia Home Assistant una vez. Crea:
+   - `script.nintendo_switch_catalog_save` (campos `title_id` y `name`; un nombre vacío borra la entrada);
+   - `sensor.nintendo_switch_game_catalog` (atributo `games`, restaurado tras un reinicio);
+   - la búsqueda en la lista oficial;
+   - `sensor.nintendo_switch_current_game_name`: el nombre del catálogo, si no el de la lista oficial, si no el de la consola y, por último, el Title ID.
+3. Apunta la tarjeta a ellos con `entities.current_game`, `catalog_entity` y `catalog_script` (ver el [ejemplo](#ejemplos)).
+
+Cuando la consola informa un título solo por su ID, la tarjeta muestra «Mantén presionado para nombrar este juego». Mantén presionada la línea del juego (también sirven el clic derecho o Intro) para abrir el editor, escribe el nombre y pulsa **Guardar**. El mismo editor corrige o borra un nombre guardado, y **Catálogo** lista todas las entradas para que cualquiera se pueda editar, no solo la del juego actual. Un nombre del catálogo también tiene prioridad sobre el que la consola ya conoce. Sin estas dos opciones la tarjeta es de solo lectura.
+
+---
+
+## Arquitectura y tecnologías
+
+- **[Lit 3](https://lit.dev/) + TypeScript:** la tarjeta (`src/nintendo-switch-card.ts`) y su editor (`src/editor.ts`) son elementos Lit.
+- **Rollup:** empaqueta todo en un único archivo, `dist/nintendo-switch-card.js`.
+- **Vitest + jsdom:** pruebas unitarias y de renderizado en `tests/`.
+- **Editor visual:** construido sobre `ha-form` de Home Assistant, que se carga bajo demanda mediante `loadCardHelpers` cuando aún no está registrado.
+- **Dibujo de la consola:** el SVG se genera a partir del tema a escala real (`src/assets/switch-svg.ts`, 1 mm = 2,5 unidades).
+- **Capturas:** `scripts/screenshot.mjs` genera las imágenes del README con Chrome sin interfaz y un Home Assistant simulado.
+- **GitHub Actions:** lint, comprobación de tipos y pruebas (`lint.yml`), validación de HACS (`hacs.yml`) y compilación de la versión con etiquetas `v*` (`release.yml`).
+
+---
+
+## Desarrollo
+
+```bash
+npm install
+npm test
+npm run typecheck
+npm run lint
+npm run build
+npm run screenshot
+```
+
+`npm run screenshot` regenera `assets/card.png` y `assets/themes.png` a partir del paquete compilado con Chrome sin interfaz y un Home Assistant simulado (define `CHROME` si Chrome no está en su ruta predeterminada). Ejecútalo después de `npm run build` con cada cambio visual. Los pasos de publicación y las reglas de la documentación están en [docs/MAINTAINING.md](../MAINTAINING.md) (en inglés).
+
+---
+
+## Autor y licencia
+
+Mantenido por **Ramiro Choperena** — [github.com/rachosol](https://github.com/rachosol)
+
+Este es un port derivado de [Nintendo Switch Card de Hudson Brendon](https://github.com/hudsonbrendon/nintendo-switch-card). Su código, su diseño y su licencia MIT son la base de este trabajo; el aviso de copyright original se conserva en [LICENSE](../../LICENSE) y la atribución del port está en [NOTICE.md](../../NOTICE.md).
