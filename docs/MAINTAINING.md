@@ -38,15 +38,16 @@ Release notes (`notes.md`) contain:
 - a screenshot link pinned to the tag, e.g. `https://github.com/rachosol/nintendo-switch-card/blob/vX.Y.Z/assets/card.png`;
 - install: HACS custom repository (Dashboard) or manual download of `nintendo-switch-card.js`;
 - the Home Assistant version it was tested on;
-- **all three languages:** English first, then `## Español` and `## Português (Brasil)` sections with the full text (not a summary), separated by `---`, like the README.
+- **all ten languages:** English first, then `## Español`, `## Português`, `## Français`, `## Deutsch`, `## Italiano`, `## 简体中文`, `## 日本語`, `## 한국어` and `## Русский` sections with the full text (not a summary), separated by `---`, like the README.
 
 ## Updating the README
 
 ### Languages
 
 - `README.md` (English) is the source.
-- `docs/i18n/README.es.md` (Spanish) and `docs/i18n/README.pt-BR.md` (Brazilian Portuguese) are full translations, not summaries, with the same sections, order, tables and examples.
-- Update all three in the same commit.
+- Ten languages, like [HyperShield](https://github.com/rachosol/HyperShield): English, Spanish (`es`), Portuguese (`pt`), French (`fr`), German (`de`), Italian (`it`), Simplified Chinese (`zh-CN`), Japanese (`ja`), Korean (`ko`) and Russian (`ru`). `docs/i18n/README.<code>.md` are full translations, not summaries, with the same sections, order, tables and examples.
+- Update all ten in the same commit. The language switcher lists them in that order in every README, with the current one in `<strong>`.
+- **Icon:** every README (English and all translations) starts with the project icon centred above the title (`<img src="…" width="96">`). The icon is `assets/logo.png`, rendered by `npm run logo` after `npm run build`.
 - Code identifiers, option names, theme ids, entity IDs and YAML are never translated (YAML comments may be). In-page anchors must match the translated headings (GitHub slug rules).
 - To add a language: create `docs/i18n/README.<code>.md` and add it to the language switcher of every README. The card's own UI languages (`src/localize/languages/`) are listed separately in Key Features; keep that line current when one is added.
 
@@ -62,7 +63,7 @@ Order: Home Assistant minimum · HACS Custom · Lit 3 · TypeScript · License M
 
 - Regenerate them with `npm run build && npm run screenshot` on every visual change (`CHROME` overrides the Chrome path).
 - Review the images before committing; the script uses mock states, so check that they look like a real dashboard.
-- They are referenced from all three languages (`assets/...` from the root, `../../assets/...` from `docs/i18n/`).
+- They are referenced from all ten languages (`assets/...` from the root, `../../assets/...` from `docs/i18n/`).
 
 ### Content rules
 

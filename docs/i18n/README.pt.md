@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="../../assets/logo.png" alt="Nintendo Switch Card logo" width="96">
+
 # Nintendo Switch Card
 
 **Um card Lovelace do Home Assistant para um Nintendo Switch que envia dados por MQTT.**
@@ -12,7 +14,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/rachosol/nintendo-switch-card?style=for-the-badge)](https://github.com/rachosol/nintendo-switch-card/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/rachosol/nintendo-switch-card/lint.yml?style=for-the-badge&label=Tests)](https://github.com/rachosol/nintendo-switch-card/actions/workflows/lint.yml)
 
-<p><a href="../../README.md">English</a> · <a href="README.es.md">Español</a> · <strong>Português (Brasil)</strong></p>
+<p><a href="../../README.md">English</a> · <a href="README.es.md">Español</a> · <strong>Português</strong> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a></p>
 
 </div>
 

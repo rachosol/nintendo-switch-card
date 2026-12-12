@@ -1,0 +1,314 @@
+<div align="center">
+
+<img src="../../assets/logo.png" alt="Nintendo Switch Card のロゴ" width="96">
+
+# Nintendo Switch Card
+
+**MQTT でデータを送信する Nintendo Switch 向けの Home Assistant Lovelace カード。**
+
+[![Home Assistant 2024.1+](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-41BDF5?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz/)
+[![Lit 3](https://img.shields.io/badge/Lit-3-324FFF?style=for-the-badge&logo=lit&logoColor=white)](https://lit.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![License MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](#作者とライセンス)
+[![Latest Release](https://img.shields.io/github/v/release/rachosol/nintendo-switch-card?style=for-the-badge)](https://github.com/rachosol/nintendo-switch-card/releases)
+[![Tests](https://img.shields.io/github/actions/workflow/status/rachosol/nintendo-switch-card/lint.yml?style=for-the-badge&label=Tests)](https://github.com/rachosol/nintendo-switch-card/actions/workflows/lint.yml)
+
+<p><a href="../../README.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.zh-CN.md">简体中文</a> · <strong>日本語</strong> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a></p>
+
+</div>
+
+Hudson Brendon による [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-switch-card) の移植版で、[Switch HA Native](https://github.com/rachosol/switch-ha-native-port) が公開するネイティブの MQTT テレメトリに対応させたものです。互換性のため、カードタイプは引き続き `custom:nintendo-switch-card` です。元の Switch Assistant 構成にあったストリーミング、通知、リモート電源、オーディオ、コントローラー、充電器タイプの機能は、この移植版には含まれていません。
+
+---
+
+## スクリーンショット
+
+<table>
+  <tr>
+    <td align="center" width="40%">
+      <img src="../../assets/card.png" alt="充電状態、テレメトリ、充電器ボタン、現在のゲーム、バッテリー行を表示したカード" width="100%"><br/>
+      <sub><strong>カード</strong><br/>ヘッダーの充電状態・テレメトリ・充電器ボタン、ゲームアイコン付きの本体、現在のゲーム、バッテリー行</sub>
+    </td>
+    <td align="center" width="60%">
+      <img src="../../assets/themes.png" alt="全 33 種類の本体カラーテーマ" width="100%"><br/>
+      <sub><strong>本体カラー</strong><br/>全 33 テーマ：初代モデル、有機ELモデル、Lite</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 主な機能
+
+- **すっきりしたヘッダー：** 充電状態とバッテリー残量（%）に加え、右上に任意の **充電器** ボタン（`power_switch`）を表示でき、ドックや充電器に給電するスマートプラグを切り替えられます。
+- **実寸比率の本体：** 本体は実寸スケールの SVG で描画されます（初代モデル、有機ELモデル、Lite）。
+- **33 種類のカラーテーマ：** `theme` で公式エディションを選択し、`colors` で `left`・`right` の Joy-Con、`body`、Lite の `buttons` を任意の 16 進カラーで上書きできます。
+- **ビジュアルエディター：** Home Assistant 標準のフォーム（`ha-form`）で、`stats`・`actions`・`notify_action` を除くすべてのオプションを編集できます。これら 3 つは YAML モードで設定します。
+- **画面上のゲームアイコン：** `game_icon_url` を使うと、HOME メニューのタイルのように、実行中のゲームのアイコンを本体の画面に描画します。アイコンのないゲームは無地の画面のままです。
+- **Home Assistant 内のゲームカタログ：** 現在のゲームを長押しすると、SD カードを取り出さずに自作ソフト（homebrew）、移植作品、不明なタイトルに名前を付けたり、名前を修正したりできます。公式名は Switch HA Native に同梱されたリストから取得され、[`examples/game_catalog.yaml`](../../examples/game_catalog.yaml) で検索されます。
+- **エンティティの上書き：** MQTT ディスカバリーの整理後に `_2` などのサフィックスが付いたエンティティ ID にも対応します。
+- **バッテリー行：** バッテリーの残量、状態（上限 100 %）、温度、電圧を「バッテリー」という見出しの下に、ヘッダーと同じ形式（アイコン + 値、ホバーで名前）で表示します。テレメトリのハートビートはヘッダーにあります。
+- **3 言語対応：** UI は英語、スペイン語、ブラジルポルトガル語に対応しています。
+- **余計な要素なし：** `actions` を設定するかオーディオエンティティが利用可能な場合を除き、更新ボタン、メニュー、ツールバーは表示されません。
+
+---
+
+## インストールと要件
+
+**要件**
+
+- Home Assistant 2024.1 以降（2026.12.0 でテスト済み）。
+- [Switch HA Native](https://github.com/rachosol/switch-ha-native-port) を実行している Nintendo Switch。本体のテレメトリを MQTT ディスカバリー経由で Home Assistant に公開します。カードはそれらのエンティティを読み取るだけです。
+
+### HACS
+
+1. HACS でメニュー → **Custom repositories** を開き、`https://github.com/rachosol/nintendo-switch-card` をタイプ **Dashboard** で追加します。
+2. **Nintendo Switch Card** をダウンロードし、ブラウザーを再読み込みします。
+3. ダッシュボードにカードを追加します（**カードを追加 → Nintendo Switch Card**、または下記の YAML）。
+
+### 手動インストール
+
+1. [最新リリース](https://github.com/rachosol/nintendo-switch-card/releases/latest)から `nintendo-switch-card.js` をダウンロードします。
+2. Home Assistant の `/config/www/` にコピーします。
+3. **設定 → ダッシュボード → リソース** で `/local/nintendo-switch-card.js` を JavaScript モジュールとして追加します。
+4. ダッシュボードにカードを追加します。
+
+---
+
+## 設定
+
+`stats`・`actions`・`notify_action` 以外はすべてビジュアルエディター（**カードを編集**）から設定でき、下記の YAML と同等です。`entity`（プレフィックス）、または `entities.battery_level` と `entities.is_charging` の両方が必須です。
+
+### オプション
+
+| オプション | 型 | デフォルト | 説明 |
+| --- | --- | --- | --- |
+| `type` | 文字列 | — | `custom:nintendo-switch-card` |
+| `entity` | 文字列 | — | エンティティのプレフィックス（例：`nintendo_switch`）。各エンティティキーは `<domain>.<prefix>_<suffix>` に解決されます（下記参照）。 |
+| `entities` | マップ | — | エンティティキーごとの明示的なエンティティ ID。プレフィックスより優先されます。 |
+| `name` | 文字列 | `Nintendo Switch` | カードに表示する本体名。 |
+| `theme` | 文字列 | `oled_white` | 本体のカラーテーマ（[本体カラー](#本体カラー)を参照）。 |
+| `colors` | マップ | — | テーマの上に適用する 16 進カラー：`left`、`right`、`body`、`buttons`。 |
+| `power_switch` | エンティティ ID | — | **充電器** ボタンとして表示するオン/オフのエンティティ（`<domain>.toggle` を呼び出します）。 |
+| `catalog_entity` | エンティティ ID | — | `games` 属性でタイトル ID を名前に対応付けるセンサー。 |
+| `catalog_script` | エンティティ ID | — | カタログのエントリーを保存する `script.*`（フィールド `title_id`、`name`。名前が空なら削除）。 |
+| `language` | 文字列 | Home Assistant の言語、なければ `en` | `en`、`es`、`pt-BR`。 |
+| `compact` | 真偽値 | `false` | 統計とツールバーを非表示にします。 |
+| `game_icon_url` | 文字列 | — | `{title_id}`（大文字 16 進 16 桁）を含むパスまたは URL（例：`/local/switch_icons/{title_id}.jpg`）。実行中のゲームのアイコンを画面に描画します。ファイルがない場合（404）は無地の画面のままです。 |
+| `image` | 文字列 | `switch-default` | `switch-default`（描画）、`/local/...` パス、または描画を置き換える絶対 URL。 |
+| `stats` | リスト | 残量、状態、温度、電圧 | 最大 4 項目：`entity`、`subtitle`（テキスト、または翻訳される `stat.voltage`、`stat.temperature`、`stat.health`、`stat.telemetry`…）、任意で `icon`、`unit`、`multiply`、`precision`、`suffix`、`max`（上限。新品のバッテリーは 100 % をわずかに超えることがあるため、デフォルトのバッテリー状態は 100 を使用）。利用できない統計は非表示になります。YAML のみ。 |
+| `stats_title` | 文字列 | `Battery`（デフォルトの統計） | 統計行の見出し。カスタム統計は設定しない限り見出しがありません。YAML のみ。 |
+| `actions` | リスト | なし | ツールバーのボタン：`service`（`domain.service`）、任意で `service_data`、`target`、`icon`（デフォルト `mdi:flash`）、`name` または `name_key`。YAML のみ。 |
+| `notify_action` | マップ | — | `service`、任意で `target`、`service_data`。エディターは受け付けて保持しますが、現在のカードでは使用しません。YAML のみ。 |
+
+### エンティティキー
+
+`entity: nintendo_switch` の場合、各キーは表の ID に解決されます。どれも `entities` で上書きできます。
+
+| キー | デフォルトのエンティティ ID | 用途 |
+| --- | --- | --- |
+| `battery_level` | `sensor.nintendo_switch_battery_level` | ヘッダーのバッテリー（必須） |
+| `is_charging` | `binary_sensor.nintendo_switch_is_charging` | ヘッダーの充電表示と状態行（必須） |
+| `battery_voltage` | `sensor.nintendo_switch_battery_voltage` | デフォルトの統計 |
+| `battery_temperature` | `sensor.nintendo_switch_battery_temperature` | デフォルトの統計 |
+| `battery_health` | `sensor.nintendo_switch_battery_health` | デフォルトの統計 |
+| `telemetry_heartbeat` | `sensor.nintendo_switch_telemetry_heartbeat` | デフォルトの統計 |
+| `game_running` | `binary_sensor.nintendo_switch_game_running` | 状態行 |
+| `current_game` | `sensor.nintendo_switch_current_game` | ゲーム名 |
+| `current_game_id` | `sensor.nintendo_switch_current_game_id` | カタログ用のタイトル ID |
+| `audio_output` | `sensor.nintendo_switch_audio_output_target` | 利用可能な場合、ツールバーにスピーカーアイコンを表示 |
+| `telemetry_online` | `binary_sensor.nintendo_switch_telemetry_online` | `entities` で明示的に設定した場合のみ：`off` の間は実行中のゲームを未確認として表示 |
+| `charger_type` | `sensor.nintendo_switch_charger_type` | 互換性のため保持。表示はされません |
+| `screen_brightness` | `sensor.nintendo_switch_screen_brightness` | 互換性のため保持。表示はされません |
+| `screen` | `sensor.nintendo_switch_screen` | 互換性のため保持。表示はされません |
+| `volume` | `sensor.nintendo_switch_volume` | 互換性のため保持。表示はされません |
+| `player_count` | `sensor.nintendo_switch_player_count` | 互換性のため保持。表示はされません |
+
+### 例
+
+最小構成（MQTT ディスカバリーがクリーンな場合）：
+
+```yaml
+type: custom:nintendo-switch-card
+entity: nintendo_switch
+name: Nintendo Switch
+language: en                  # or es, pt-BR
+```
+
+`_2` サフィックス付きのエンティティ ID（**設定 → デバイスとサービス → エンティティ** に表示される ID を使用）：
+
+```yaml
+type: custom:nintendo-switch-card
+name: Nintendo Switch
+entities:
+  battery_level: sensor.nintendo_switch_battery_level_2
+  battery_voltage: sensor.nintendo_switch_battery_voltage_2
+  battery_health: sensor.nintendo_switch_battery_health_2
+  battery_temperature: sensor.nintendo_switch_battery_temperature_2
+  is_charging: binary_sensor.nintendo_switch_is_charging_2
+  game_running: binary_sensor.nintendo_switch_game_running_2
+  current_game: sensor.nintendo_switch_current_game_2
+  current_game_id: sensor.nintendo_switch_current_game_id
+  telemetry_heartbeat: sensor.nintendo_switch_telemetry_heartbeat_2
+```
+
+充電器ボタン：
+
+```yaml
+type: custom:nintendo-switch-card
+entity: nintendo_switch
+power_switch: switch.nintendo_switch
+```
+
+テーマとカラー：
+
+```yaml
+type: custom:nintendo-switch-card
+entity: nintendo_switch
+theme: standard_neon          # the original card's look
+colors:                       # optional
+  right: "#ff3278"
+```
+
+ゲームカタログ（[Home Assistant のゲームカタログ](#home-assistant-のゲームカタログ)を参照）：
+
+```yaml
+type: custom:nintendo-switch-card
+entity: nintendo_switch
+entities:
+  current_game: sensor.nintendo_switch_current_game_name
+catalog_entity: sensor.nintendo_switch_game_catalog
+catalog_script: script.nintendo_switch_catalog_save
+```
+
+---
+
+## 本体カラー
+
+`theme` は公式エディションのカラーを選択します（デフォルト `oled_white`）。`colors` はそのいずれかを 16 進値で上書きします：`left` と `right` の Joy-Con、`body`（本体前面、または Lite の筐体全体）、`buttons`（Lite のボタンとスティック）。特別エディションはロゴやアートワークを使わず、シンプルな形状で表現するだけです。`image` を指定すると描画全体が置き換わります。
+
+**Nintendo Switch**
+
+| テーマ | 名前 |
+| --- | --- |
+| `standard_gray` | Switch · Gray |
+| `standard_neon` | Switch · Neon Blue / Neon Red |
+| `standard_mario_red` | Switch · Super Mario Odyssey (red) |
+| `standard_splatoon_2` | Switch · Splatoon 2 |
+| `standard_neon_blue_yellow` | Switch · Neon Blue / Neon Yellow |
+| `standard_neon_purple_orange` | Switch · Neon Purple / Neon Orange |
+| `standard_monster_hunter_xx` | Switch · Monster Hunter XX |
+| `standard_pokemon_lets_go` | Switch · Pokémon: Let's Go |
+| `standard_smash_ultimate` | Switch · Super Smash Bros. Ultimate |
+| `standard_diablo_iii` | Switch · Diablo III |
+| `standard_dragon_quest_xi_s` | Switch · Dragon Quest XI S |
+| `standard_tsum_tsum` | Switch · Disney Tsum Tsum Festival |
+| `standard_animal_crossing` | Switch · Animal Crossing: New Horizons |
+| `standard_fortnite_wildcat` | Switch · Fortnite Wildcat |
+| `standard_fortnite_fleet_force` | Switch · Fortnite Fleet Force |
+| `standard_mario_red_blue` | Switch · Mario Red & Blue |
+| `standard_monster_hunter_rise` | Switch · Monster Hunter Rise |
+
+**Nintendo Switch – 有機ELモデル**
+
+| テーマ | 名前 |
+| --- | --- |
+| `oled_white` | OLED · White |
+| `oled_neon` | OLED · Neon Blue / Neon Red |
+| `oled_splatoon_3` | OLED · Splatoon 3 |
+| `oled_pokemon_scarlet_violet` | OLED · Pokémon Scarlet & Violet |
+| `oled_zelda_totk` | OLED · Zelda: Tears of the Kingdom |
+| `oled_mario_red` | OLED · Mario Red |
+
+**Nintendo Switch Lite**
+
+| テーマ | 名前 |
+| --- | --- |
+| `lite_turquoise` | Lite · Turquoise |
+| `lite_yellow` | Lite · Yellow |
+| `lite_gray` | Lite · Gray |
+| `lite_coral` | Lite · Coral |
+| `lite_blue` | Lite · Blue |
+| `lite_pokemon_sword_shield` | Lite · Pokémon Sword & Shield |
+| `lite_pokemon_dialga_palkia` | Lite · Pokémon Dialga & Palkia |
+| `lite_animal_crossing_isabelle` | Lite · Animal Crossing (Isabelle) |
+| `lite_animal_crossing_timmy_tommy` | Lite · Animal Crossing (Timmy & Tommy) |
+| `lite_zelda_hyrule` | Lite · Zelda: Hyrule Edition |
+
+---
+
+## 充電器ボタン
+
+ドックや充電器にスマートプラグ経由で給電している場合は、そのエンティティを `power_switch` に設定します（エディターでは `switch`、`input_boolean`、`light`）。するとカードのヘッダー右上に **充電器** ボタンが表示されます。このボタンはそのエンティティに対して `<domain>.toggle`（例：`switch.toggle`）を呼び出し、プラグがオンの間は緑色になり、プラグが `unavailable` または `unknown` の間は無効になります。`power_switch` がない場合、ヘッダーには充電表示とバッテリーのみが表示されます。
+
+---
+
+## Home Assistant のゲームカタログ
+
+ゲーム名はすべて、SD カード上の `titles.txt` ではなく Home Assistant に保存します。そうしないと、自作ソフト、移植作品、forwarder は 16 桁のタイトル ID で表示され、SD カードを編集するには取り出す必要があります。
+
+1. [Switch HA Native](https://github.com/rachosol/switch-ha-native-port) の `home-assistant/titles.txt` を `/config/nintendo_switch/titles.txt` にコピーします（公式リスト、約 17,700 タイトル）。
+2. [`examples/game_catalog.yaml`](../../examples/game_catalog.yaml) を `/config/packages/` にコピーし（packages が有効になっている必要があります）、先頭にある本体の 2 つのエンティティ ID を調整して、設定を確認し、Home Assistant を一度再起動します。これにより次のものが作成されます：
+   - `script.nintendo_switch_catalog_save`（フィールド `title_id` と `name`。名前が空ならエントリーを削除）
+   - `sensor.nintendo_switch_game_catalog`（属性 `games`。再起動後に復元）
+   - 公式リストの検索
+   - `sensor.nintendo_switch_current_game_name`：カタログの名前、次に公式リスト、次に本体が報告する名前、最後にタイトル ID。
+3. `entities.current_game`、`catalog_entity`、`catalog_script` でカードからそれらを参照します（[例](#例)を参照）。
+
+本体がタイトルを ID だけで報告すると、カードには "Press and hold to name this game" と表示されます。ゲームの行を長押し（右クリックや Enter でも可）してエディターを開き、名前を入力して **Save** を押します。同じエディターで保存済みの名前を修正・削除でき、**Catalog** ではすべてのエントリーが一覧表示され、現在のゲームに限らずどれでも編集できます。カタログの名前は、本体がすでに知っている名前よりも優先されます。この 2 つのオプションがない場合、カードは読み取り専用です。
+
+### 未識別のゲームを追加する
+
+自作ソフト、移植作品、sphaira の forwarder、または公式リストにないゲームは、16 桁のタイトル ID（例：`05D9D711F4910000`）として表示されます。名前を付けるには：
+
+1. **本体でゲームを起動**し、カードに表示されるまで待ちます。ゲームの行には "Press and hold to name this game" と表示されます。
+2. **その行を長押し**します（パソコンでは右クリック、またはフォーカスして Enter）。タイトル ID が入力済みの状態でエディターが開きます。
+3. 表示したい**名前を入力**し（貼り付けも可。アクセント記号や ™ などの記号も使えます）、**Save** を押します。名前はすぐに表示され、再起動後も保持されます。
+4. **任意でアイコンを追加：** 正方形の画像を `/config/www/switch_icons/<TITLE ID>.jpg` として保存します（[ゲームアイコン](#ゲームアイコン)を参照）。再読み込みなしで、1 分以内に本体の画面に表示されます。
+
+知っておくと便利なこと：
+
+- **修正または削除：** もう一度ゲームを長押しするか、**Catalog** を開けば、そのゲームが実行中でなくても任意のエントリーを編集できます。空の名前を保存するとエントリーが削除されます。
+- **Forwarder：** sphaira の forwarder のタイトル ID は NRO のパスから導出され、パスは大文字と小文字を区別します。NRO の名前変更や移動（`dusk.nro` → `Dusk.nro`）で新しい ID になり、ゲームに名前を付け直す必要があるため、パスは変えないでください。
+- **カードを使わない場合：** *開発者ツール → アクション* から `title_id` と `name` を指定して `script.nintendo_switch_catalog_save` を呼び出します。
+- 行がゲームの命名を一度も提案しない場合は、`catalog_entity` と `catalog_script` が設定されているか確認してください。これらがないとカードは読み取り専用です。
+
+### ゲームアイコン
+
+`/config/www/switch_icons/` にタイトルごとに正方形の画像を 1 枚、タイトル ID をファイル名にして置き（`05D9D711F4910000.jpg`。HOME メニューと同じ 256 x 256）、`game_icon_url: /local/switch_icons/{title_id}.jpg` を設定します。sphaira の forwarder ではタイトル ID が NRO のパスから導出されるため、同じパスで forwarder を作り直しても同じアイコンファイルがそのまま使えます。自作ソフトの NRO には ASET セクションに 256 x 256 の JPEG アイコンがすでに含まれているので、良い出発点になります。ファイルのないタイトルは無地の画面のままです。見つからないアイコンは 1 分後に再リクエストされるため（Home Assistant はブラウザーに `/local/` の 404 を 1 か月キャッシュさせるので、キャッシュを回避するクエリを付けます）、後から追加したアイコンも再読み込みなしで表示されます。
+
+---
+
+## アーキテクチャと技術スタック
+
+- **[Lit 3](https://lit.dev/) + TypeScript：** カード（`src/nintendo-switch-card.ts`）とそのエディター（`src/editor.ts`）は Lit 要素です。
+- **Rollup：** すべてを単一ファイル `dist/nintendo-switch-card.js` にバンドルします。
+- **Vitest + jsdom：** `tests/` にユニットテストとレンダリングテストがあります。
+- **ビジュアルエディター：** Home Assistant の `ha-form` 上に構築され、まだ登録されていない場合は `loadCardHelpers` 経由で必要に応じて読み込まれます。
+- **本体の描画：** SVG はテーマから実寸スケールで生成されます（`src/assets/switch-svg.ts`、1 mm = 2.5 単位）。
+- **スクリーンショット：** `scripts/screenshot.mjs` がヘッドレス Chrome とモックの Home Assistant で README の画像をレンダリングします。
+- **GitHub Actions：** lint、型チェック、テスト（`lint.yml`）、HACS 検証（`hacs.yml`）、`v*` タグでのリリースビルド（`release.yml`）。
+
+---
+
+## 開発
+
+```bash
+npm install
+npm test
+npm run typecheck
+npm run lint
+npm run build
+npm run screenshot
+```
+
+`npm run screenshot` は、ビルド済みバンドルからヘッドレス Chrome とモックの Home Assistant を使って `assets/card.png` と `assets/themes.png` を再生成します（Chrome がデフォルトのパスにない場合は `CHROME` を設定してください）。見た目を変更するたびに、`npm run build` の後に実行してください。リリース手順とドキュメントのルールは [docs/MAINTAINING.md](../MAINTAINING.md)（英語）にあります。
+
+---
+
+## 作者とライセンス
+
+メンテナー：**Ramiro Choperena** — [github.com/rachosol](https://github.com/rachosol)
+
+本プロジェクトは [Hudson Brendon による Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-switch-card) の派生移植版です。そのソースコード、デザイン、MIT ライセンスが本作の基盤であり、元の著作権表示は [LICENSE](../../LICENSE) に、移植の帰属表示は [NOTICE.md](../../NOTICE.md) に記載されています。

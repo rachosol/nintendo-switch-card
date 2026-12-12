@@ -1,0 +1,314 @@
+<div align="center">
+
+<img src="../../assets/logo.png" alt="Nintendo Switch Card 标志" width="96">
+
+# Nintendo Switch Card
+
+**一张用于 Home Assistant 的 Lovelace 卡片，面向通过 MQTT 上报数据的 Nintendo Switch。**
+
+[![Home Assistant 2024.1+](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-41BDF5?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz/)
+[![Lit 3](https://img.shields.io/badge/Lit-3-324FFF?style=for-the-badge&logo=lit&logoColor=white)](https://lit.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![License MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](#作者与许可证)
+[![Latest Release](https://img.shields.io/github/v/release/rachosol/nintendo-switch-card?style=for-the-badge)](https://github.com/rachosol/nintendo-switch-card/releases)
+[![Tests](https://img.shields.io/github/actions/workflow/status/rachosol/nintendo-switch-card/lint.yml?style=for-the-badge&label=Tests)](https://github.com/rachosol/nintendo-switch-card/actions/workflows/lint.yml)
+
+<p><a href="../../README.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <strong>简体中文</strong> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a></p>
+
+</div>
+
+本项目移植自 Hudson Brendon 的 [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-switch-card)，并适配了 [Switch HA Native](https://github.com/rachosol/switch-ha-native-port) 发布的原生 MQTT 遥测数据。为保持兼容，卡片类型仍为 `custom:nintendo-switch-card`。原版 Switch Assistant 方案中的串流、通知、远程开关机、音频、手柄和充电器类型功能不包含在此移植版中。
+
+---
+
+## 截图
+
+<table>
+  <tr>
+    <td align="center" width="40%">
+      <img src="../../assets/card.png" alt="显示充电状态、遥测、充电器按钮、当前游戏和电池行的卡片" width="100%"><br/>
+      <sub><strong>卡片</strong><br/>标题栏中的充电状态、遥测和充电器按钮，带游戏图标的主机、当前游戏以及电池行</sub>
+    </td>
+    <td align="center" width="60%">
+      <img src="../../assets/themes.png" alt="全部 33 种主机配色主题" width="100%"><br/>
+      <sub><strong>主机配色</strong><br/>全部 33 种主题：原版机型、OLED 机型和 Lite</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 主要功能
+
+- **简洁的标题栏：** 显示充电状态和电量百分比，右上角还有一个可选的 **充电器** 按钮（`power_switch`），用于切换为底座或充电器供电的智能插座。
+- **真实比例的主机：** 主机以真实比例的 SVG 绘制（原版机型、OLED 机型和 Lite）。
+- **33 种配色主题：** `theme` 选择一款官方版本；`colors` 可用自定义十六进制颜色覆盖 `left` 和 `right` Joy-Con、`body` 以及 Lite 的 `buttons`。
+- **可视化编辑器：** 使用 Home Assistant 自带的表单（`ha-form`）编辑除 `stats`、`actions` 和 `notify_action` 之外的所有选项，这三项仍需在 YAML 模式下设置。
+- **屏幕上的游戏图标：** `game_icon_url` 会像 HOME 菜单图块一样，在主机屏幕上绘制正在运行的游戏图标；没有图标的游戏保持素色屏幕。
+- **Home Assistant 中的游戏目录：** 长按当前游戏即可为自制软件、移植作品或未知游戏命名，或更正名称，无需取出 SD 卡。官方名称来自 Switch HA Native 附带的列表，由 [`examples/game_catalog.yaml`](../../examples/game_catalog.yaml) 查询。
+- **实体覆盖：** 支持在清理 MQTT 自动发现后带有 `_2` 等后缀的实体 ID。
+- **电池行：** 在“电池”标题下显示电池的电量、健康度（上限 100 %）、温度和电压，样式与标题栏一致（图标 + 数值，悬停显示名称）。遥测心跳位于标题栏中。
+- **三种语言：** 界面支持英语、西班牙语和巴西葡萄牙语。
+- **无多余元素：** 除非配置了 `actions` 或存在可用的音频实体，否则不显示刷新按钮、菜单或工具栏。
+
+---
+
+## 安装与要求
+
+**要求**
+
+- Home Assistant 2024.1 或更高版本（已在 2026.12.0 上测试）。
+- 一台运行 [Switch HA Native](https://github.com/rachosol/switch-ha-native-port) 的 Nintendo Switch，它通过 MQTT 自动发现将主机遥测数据发布到 Home Assistant。卡片只读取这些实体。
+
+### HACS
+
+1. 在 HACS 中打开菜单 → **Custom repositories**，添加 `https://github.com/rachosol/nintendo-switch-card`，类型选择 **Dashboard**。
+2. 下载 **Nintendo Switch Card** 并刷新浏览器。
+3. 将卡片添加到仪表盘（**添加卡片 → Nintendo Switch Card**，或使用下面的 YAML）。
+
+### 手动安装
+
+1. 从[最新版本](https://github.com/rachosol/nintendo-switch-card/releases/latest)下载 `nintendo-switch-card.js`。
+2. 将其复制到 Home Assistant 的 `/config/www/`。
+3. 在 **设置 → 仪表盘 → 资源** 中将 `/local/nintendo-switch-card.js` 添加为 JavaScript 模块。
+4. 将卡片添加到仪表盘。
+
+---
+
+## 配置
+
+除 `stats`、`actions` 和 `notify_action` 外，所有选项都可以在可视化编辑器（**编辑卡片**）中设置；下面的 YAML 与之等效。必须提供 `entity`（前缀），或同时提供 `entities.battery_level` 和 `entities.is_charging`。
+
+### 选项
+
+| 选项 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `type` | 字符串 | — | `custom:nintendo-switch-card` |
+| `entity` | 字符串 | — | 实体前缀，例如 `nintendo_switch`。每个实体键解析为 `<domain>.<prefix>_<suffix>`（见下文）。 |
+| `entities` | 映射 | — | 按实体键指定的显式实体 ID，优先于前缀。 |
+| `name` | 字符串 | `Nintendo Switch` | 卡片上显示的主机名称。 |
+| `theme` | 字符串 | `oled_white` | 主机配色主题（见[主机配色](#主机配色)）。 |
+| `colors` | 映射 | — | 叠加在主题之上的十六进制颜色：`left`、`right`、`body`、`buttons`。 |
+| `power_switch` | 实体 ID | — | 显示为 **充电器** 按钮的开关实体（调用 `<domain>.toggle`）。 |
+| `catalog_entity` | 实体 ID | — | 传感器，其 `games` 属性将 Title ID 映射为名称。 |
+| `catalog_script` | 实体 ID | — | 保存目录条目的 `script.*`（字段 `title_id`、`name`；名称为空则删除）。 |
+| `language` | 字符串 | Home Assistant 的语言，否则为 `en` | `en`、`es` 或 `pt-BR`。 |
+| `compact` | 布尔值 | `false` | 隐藏统计项和工具栏。 |
+| `game_icon_url` | 字符串 | — | 包含 `{title_id}`（16 位大写十六进制数字）的路径或 URL，例如 `/local/switch_icons/{title_id}.jpg`。正在运行的游戏图标会绘制在屏幕上；文件不存在（404）时保持素色屏幕。 |
+| `image` | 字符串 | `switch-default` | `switch-default`（绘制图）、`/local/...` 路径或替换绘制图的绝对 URL。 |
+| `stats` | 列表 | 电量、健康度、温度、电压 | 最多 4 项：`entity`、`subtitle`（文本，或 `stat.voltage`、`stat.temperature`、`stat.health`、`stat.telemetry`…，会被翻译），以及可选的 `icon`、`unit`、`multiply`、`precision`、`suffix`、`max`（上限；默认的电池健康度使用 100，因为新电池可能报告略高于 100 %）。不可用的统计项会被隐藏。仅限 YAML。 |
+| `stats_title` | 字符串 | `Battery`（默认统计项） | 统计行的标题。自定义统计项除非设置，否则没有标题。仅限 YAML。 |
+| `actions` | 列表 | 无 | 工具栏按钮：`service`（`domain.service`），以及可选的 `service_data`、`target`、`icon`（默认 `mdi:flash`）、`name` 或 `name_key`。仅限 YAML。 |
+| `notify_action` | 映射 | — | `service`，以及可选的 `target`、`service_data`。编辑器会接受并保留它；当前卡片不使用。仅限 YAML。 |
+
+### 实体键
+
+使用 `entity: nintendo_switch` 时，每个键会解析为所示的 ID。任何一个都可以在 `entities` 下覆盖。
+
+| 键 | 默认实体 ID | 用途 |
+| --- | --- | --- |
+| `battery_level` | `sensor.nintendo_switch_battery_level` | 标题栏电量（必需） |
+| `is_charging` | `binary_sensor.nintendo_switch_is_charging` | 标题栏充电状态和状态行（必需） |
+| `battery_voltage` | `sensor.nintendo_switch_battery_voltage` | 默认统计项 |
+| `battery_temperature` | `sensor.nintendo_switch_battery_temperature` | 默认统计项 |
+| `battery_health` | `sensor.nintendo_switch_battery_health` | 默认统计项 |
+| `telemetry_heartbeat` | `sensor.nintendo_switch_telemetry_heartbeat` | 默认统计项 |
+| `game_running` | `binary_sensor.nintendo_switch_game_running` | 状态行 |
+| `current_game` | `sensor.nintendo_switch_current_game` | 游戏名称 |
+| `current_game_id` | `sensor.nintendo_switch_current_game_id` | 用于目录的 Title ID |
+| `audio_output` | `sensor.nintendo_switch_audio_output_target` | 可用时在工具栏显示扬声器图标 |
+| `telemetry_online` | `binary_sensor.nintendo_switch_telemetry_online` | 仅在 `entities` 下显式设置时生效：为 `off` 时将正在运行的游戏标记为未确认 |
+| `charger_type` | `sensor.nintendo_switch_charger_type` | 为兼容而保留；不显示 |
+| `screen_brightness` | `sensor.nintendo_switch_screen_brightness` | 为兼容而保留；不显示 |
+| `screen` | `sensor.nintendo_switch_screen` | 为兼容而保留；不显示 |
+| `volume` | `sensor.nintendo_switch_volume` | 为兼容而保留；不显示 |
+| `player_count` | `sensor.nintendo_switch_player_count` | 为兼容而保留；不显示 |
+
+### 示例
+
+最简配置，适用于干净的 MQTT 自动发现：
+
+```yaml
+type: custom:nintendo-switch-card
+entity: nintendo_switch
+name: Nintendo Switch
+language: en                  # or es, pt-BR
+```
+
+带 `_2` 后缀的实体 ID（使用 **设置 → 设备与服务 → 实体** 中列出的 ID）：
+
+```yaml
+type: custom:nintendo-switch-card
+name: Nintendo Switch
+entities:
+  battery_level: sensor.nintendo_switch_battery_level_2
+  battery_voltage: sensor.nintendo_switch_battery_voltage_2
+  battery_health: sensor.nintendo_switch_battery_health_2
+  battery_temperature: sensor.nintendo_switch_battery_temperature_2
+  is_charging: binary_sensor.nintendo_switch_is_charging_2
+  game_running: binary_sensor.nintendo_switch_game_running_2
+  current_game: sensor.nintendo_switch_current_game_2
+  current_game_id: sensor.nintendo_switch_current_game_id
+  telemetry_heartbeat: sensor.nintendo_switch_telemetry_heartbeat_2
+```
+
+充电器按钮：
+
+```yaml
+type: custom:nintendo-switch-card
+entity: nintendo_switch
+power_switch: switch.nintendo_switch
+```
+
+主题与颜色：
+
+```yaml
+type: custom:nintendo-switch-card
+entity: nintendo_switch
+theme: standard_neon          # the original card's look
+colors:                       # optional
+  right: "#ff3278"
+```
+
+游戏目录（见 [Home Assistant 中的游戏目录](#home-assistant-中的游戏目录)）：
+
+```yaml
+type: custom:nintendo-switch-card
+entity: nintendo_switch
+entities:
+  current_game: sensor.nintendo_switch_current_game_name
+catalog_entity: sensor.nintendo_switch_game_catalog
+catalog_script: script.nintendo_switch_catalog_save
+```
+
+---
+
+## 主机配色
+
+`theme` 选择某个官方版本的配色（默认 `oled_white`）。`colors` 可用十六进制值覆盖其中任意颜色：`left` 和 `right` Joy-Con、`body`（主机正面，或 Lite 的整个外壳）以及 `buttons`（Lite 的按键和摇杆）。特别版仅用简单形状示意，不含标志或图案。设置 `image` 会完全替换绘制图。
+
+**Nintendo Switch**
+
+| 主题 | 名称 |
+| --- | --- |
+| `standard_gray` | Switch · Gray |
+| `standard_neon` | Switch · Neon Blue / Neon Red |
+| `standard_mario_red` | Switch · Super Mario Odyssey (red) |
+| `standard_splatoon_2` | Switch · Splatoon 2 |
+| `standard_neon_blue_yellow` | Switch · Neon Blue / Neon Yellow |
+| `standard_neon_purple_orange` | Switch · Neon Purple / Neon Orange |
+| `standard_monster_hunter_xx` | Switch · Monster Hunter XX |
+| `standard_pokemon_lets_go` | Switch · Pokémon: Let's Go |
+| `standard_smash_ultimate` | Switch · Super Smash Bros. Ultimate |
+| `standard_diablo_iii` | Switch · Diablo III |
+| `standard_dragon_quest_xi_s` | Switch · Dragon Quest XI S |
+| `standard_tsum_tsum` | Switch · Disney Tsum Tsum Festival |
+| `standard_animal_crossing` | Switch · Animal Crossing: New Horizons |
+| `standard_fortnite_wildcat` | Switch · Fortnite Wildcat |
+| `standard_fortnite_fleet_force` | Switch · Fortnite Fleet Force |
+| `standard_mario_red_blue` | Switch · Mario Red & Blue |
+| `standard_monster_hunter_rise` | Switch · Monster Hunter Rise |
+
+**Nintendo Switch – OLED 机型**
+
+| 主题 | 名称 |
+| --- | --- |
+| `oled_white` | OLED · White |
+| `oled_neon` | OLED · Neon Blue / Neon Red |
+| `oled_splatoon_3` | OLED · Splatoon 3 |
+| `oled_pokemon_scarlet_violet` | OLED · Pokémon Scarlet & Violet |
+| `oled_zelda_totk` | OLED · Zelda: Tears of the Kingdom |
+| `oled_mario_red` | OLED · Mario Red |
+
+**Nintendo Switch Lite**
+
+| 主题 | 名称 |
+| --- | --- |
+| `lite_turquoise` | Lite · Turquoise |
+| `lite_yellow` | Lite · Yellow |
+| `lite_gray` | Lite · Gray |
+| `lite_coral` | Lite · Coral |
+| `lite_blue` | Lite · Blue |
+| `lite_pokemon_sword_shield` | Lite · Pokémon Sword & Shield |
+| `lite_pokemon_dialga_palkia` | Lite · Pokémon Dialga & Palkia |
+| `lite_animal_crossing_isabelle` | Lite · Animal Crossing (Isabelle) |
+| `lite_animal_crossing_timmy_tommy` | Lite · Animal Crossing (Timmy & Tommy) |
+| `lite_zelda_hyrule` | Lite · Zelda: Hyrule Edition |
+
+---
+
+## 充电器按钮
+
+如果底座或充电器通过智能插座供电，请将 `power_switch` 设置为该插座的实体（在编辑器中可选 `switch`、`input_boolean` 或 `light`）。卡片随后会在标题栏右上角显示一个 **充电器** 按钮。它会对该实体调用 `<domain>.toggle`（例如 `switch.toggle`），插座开启时变为绿色，插座为 `unavailable` 或 `unknown` 时按钮禁用。未设置 `power_switch` 时，标题栏只显示充电状态和电量。
+
+---
+
+## Home Assistant 中的游戏目录
+
+将所有游戏名称保存在 Home Assistant 中，而不是 SD 卡上的 `titles.txt`。否则，自制软件、移植作品和 forwarder 只会显示 16 位 Title ID，而编辑 SD 卡又必须将其取出。
+
+1. 将 [Switch HA Native](https://github.com/rachosol/switch-ha-native-port) 中的 `home-assistant/titles.txt` 复制到 `/config/nintendo_switch/titles.txt`（官方列表，约 17,700 个游戏）。
+2. 将 [`examples/game_catalog.yaml`](../../examples/game_catalog.yaml) 复制到 `/config/packages/`（需启用 packages），修改文件顶部的两个主机实体 ID，检查配置并重启 Home Assistant 一次。它会创建：
+   - `script.nintendo_switch_catalog_save`（字段 `title_id` 和 `name`；名称为空则删除条目）；
+   - `sensor.nintendo_switch_game_catalog`（属性 `games`，重启后恢复）；
+   - 官方列表查询；
+   - `sensor.nintendo_switch_current_game_name`：依次使用目录名称、官方列表、主机提供的名称，最后是 Title ID。
+3. 通过 `entities.current_game`、`catalog_entity` 和 `catalog_script` 将卡片指向它们（见[示例](#示例)）。
+
+当主机只上报游戏的 ID 时，卡片会显示 “Press and hold to name this game”。长按游戏行（也可右键或按 Enter）打开编辑器，输入名称后点击 **Save**。同一个编辑器可以更正或删除已保存的名称，**Catalog** 则列出所有条目，任何条目都可编辑，而不仅限于当前游戏。目录中的名称也会覆盖主机已知的名称。未设置这两个选项时，卡片为只读。
+
+### 添加未识别的游戏
+
+自制软件、移植作品、sphaira forwarder 或官方列表中没有的游戏会显示为 16 位 Title ID（例如 `05D9D711F4910000`）。为其命名的步骤如下：
+
+1. **在主机上启动游戏**，等待卡片显示它：游戏行会显示 “Press and hold to name this game”。
+2. **长按该行**（在电脑上可右键，或将焦点移到该行后按 Enter）。编辑器打开时已填好 Title ID。
+3. **输入名称**，即你希望看到的样子（可以粘贴；重音符号和 ™ 等符号都可以），然后点击 **Save**。名称会立即显示，并在重启后保留。
+4. **可选，添加图标：** 将一张正方形图片保存为 `/config/www/switch_icons/<TITLE ID>.jpg`（见[游戏图标](#游戏图标)）。一分钟内就会出现在主机屏幕上，无需刷新。
+
+注意事项：
+
+- **更正或删除：** 再次长按游戏，或打开 **Catalog** 编辑任意条目，即使该游戏没有运行。保存空名称会删除条目。
+- **Forwarder：** sphaira forwarder 的 Title ID 由 NRO 路径推导而来，且路径区分大小写。重命名或移动 NRO（`dusk.nro` → `Dusk.nro`）会产生新的 ID，需要重新命名游戏；请保持路径不变。
+- **不使用卡片：** 在 *开发者工具 → 动作* 中调用 `script.nintendo_switch_catalog_save`，传入 `title_id` 和 `name`。
+- 如果游戏行始终不提示命名，请检查是否设置了 `catalog_entity` 和 `catalog_script`；未设置时卡片为只读。
+
+### 游戏图标
+
+在 `/config/www/switch_icons/` 中为每个游戏放一张正方形图片，以其 Title ID 命名（`05D9D711F4910000.jpg`；与 HOME 菜单一样为 256 x 256），并设置 `game_icon_url: /local/switch_icons/{title_id}.jpg`。对于 sphaira forwarder，Title ID 由 NRO 路径推导，因此为同一路径重新创建 forwarder 时，同一个图标文件依然有效。自制 NRO 的 ASET 段中已带有一个 256 x 256 的 JPEG 图标，可作为不错的起点。没有图标文件的游戏保持素色屏幕。缺失的图标会在一分钟后重新请求（带有绕过缓存的查询参数，因为 Home Assistant 会让浏览器将 `/local/` 的 404 缓存一个月），因此之后添加的图标无需刷新即可显示。
+
+---
+
+## 架构与技术栈
+
+- **[Lit 3](https://lit.dev/) + TypeScript：** 卡片（`src/nintendo-switch-card.ts`）及其编辑器（`src/editor.ts`）均为 Lit 元素。
+- **Rollup：** 将所有内容打包为单个文件 `dist/nintendo-switch-card.js`。
+- **Vitest + jsdom：** 单元测试和渲染测试位于 `tests/`。
+- **可视化编辑器：** 基于 Home Assistant 的 `ha-form` 构建，尚未注册时通过 `loadCardHelpers` 按需加载。
+- **主机绘制：** SVG 根据主题以真实比例生成（`src/assets/switch-svg.ts`，1 mm = 2.5 单位）。
+- **截图：** `scripts/screenshot.mjs` 使用无头 Chrome 和模拟的 Home Assistant 渲染 README 中的图片。
+- **GitHub Actions：** lint、类型检查和测试（`lint.yml`），HACS 验证（`hacs.yml`），以及在 `v*` 标签上构建发布版本（`release.yml`）。
+
+---
+
+## 开发
+
+```bash
+npm install
+npm test
+npm run typecheck
+npm run lint
+npm run build
+npm run screenshot
+```
+
+`npm run screenshot` 使用无头 Chrome 和模拟的 Home Assistant，从构建好的包重新生成 `assets/card.png` 和 `assets/themes.png`（如果 Chrome 不在默认路径，请设置 `CHROME`）。每次视觉改动后，请在 `npm run build` 之后运行它。发布步骤和文档规则见 [docs/MAINTAINING.md](../MAINTAINING.md)（英文）。
+
+---
+
+## 作者与许可证
+
+由 **Ramiro Choperena** 维护 — [github.com/rachosol](https://github.com/rachosol)
+
+本项目是 [Hudson Brendon 的 Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-switch-card) 的衍生移植版。其源代码、设计和 MIT 许可证是本项目的基础；原始版权声明保留在 [LICENSE](../../LICENSE) 中，移植署名见 [NOTICE.md](../../NOTICE.md)。
