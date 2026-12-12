@@ -103,3 +103,14 @@ describe("power switch button", () => {
     ).toThrow(/power_switch/);
   });
 });
+
+describe("power switch placement", () => {
+  it("sits in the top-right header slot, not in a toolbar", async () => {
+    const c = await mountCard({ power_switch: PLUG }, "off");
+    expect(c.shadowRoot?.querySelector(".header .power-slot button.tool.power")).not.toBeNull();
+    expect(c.shadowRoot?.querySelector(".toolbar button.tool.power")).toBeNull();
+    const header = c.shadowRoot?.querySelector(".header")!;
+    expect(header.lastElementChild?.classList.contains("power-slot")).toBe(true);
+    c.remove();
+  });
+});

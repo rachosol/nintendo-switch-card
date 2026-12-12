@@ -25,7 +25,7 @@ export const cardStyles = css`
     --mdc-icon-size: 18px;
     opacity: 0.75;
   }
-  .header-item.battery { justify-self: end; }
+  .header-item.power-slot { justify-self: end; }
   .header-item.charging-pulse {
     color: #00a854;
     animation: pulse 1.5s ease-in-out infinite;
@@ -110,15 +110,15 @@ export const cardStyles = css`
   .tool:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); }
   .tool.power {
     width: auto;
-    gap: 6px;
-    padding: 0 12px 0 8px;
-    height: 32px;
-    border-radius: 16px;
-    font-size: 14px;
+    gap: 4px;
+    padding: 0 10px 0 6px;
+    height: 26px;
+    border-radius: 13px;
+    font-size: 13px;
     font-weight: 500;
     border: 1px solid var(--divider-color, #ddd);
   }
-  .tool.power ha-icon { --mdc-icon-size: 20px; }
+  .tool.power ha-icon { --mdc-icon-size: 18px; opacity: 1; }
   .tool.power.on {
     color: #00a854;
     border-color: #00a854;

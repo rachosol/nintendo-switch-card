@@ -1,0 +1,107 @@
+// Renders README screenshots with headless Chrome and a mock Home Assistant:
+//   assets/card.png    the card (dark theme, Hyrule Warriors, charger off)
+//   assets/themes.png  every console colour preset
+// Usage: npm run build && npm run screenshot   (CHROME=/path/to/chrome to override)
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import * as mdi from "@mdi/js";
+
+const root = resolve(import.meta.dirname, "..");
+const chrome =
+  process.env.CHROME ??
+  ["C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/usr/bin/chromium",
+   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].find((p) => existsSync(p));
+if (!chrome) throw new Error("Chrome not found: set CHROME=/path/to/chrome");
+
+const bundle = readFileSync(join(root, "dist/nintendo-switch-card.js"), "utf8");
+const src = readFileSync(join(root, "src/assets/switch-svg.ts"), "utf8");
+const themes = [...src.matchAll(/^\s{2}([a-z0-9_]+): (?:std|oled|lite)\(/gm)].map((m) => m[1]);
+const iconNames = new Set(
+  [...readFileSync(join(root, "src/nintendo-switch-card.ts"), "utf8").matchAll(/mdi:([a-z0-9-]+)/g)].map((m) => m[1])
+);
+const icons = {};
+for (const n of iconNames) {
+  const key = "mdi" + n.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");
+  if (mdi[key]) icons[`mdi:${n}`] = mdi[key];
+}
+
+const P = "nintendo_switch";
+const states = {
+  [`sensor.${P}_battery_level`]: "79",
+  [`sensor.${P}_battery_voltage`]: "3920",
+  [`sensor.${P}_battery_health`]: "101",
+  [`sensor.${P}_battery_temperature`]: "36",
+  [`binary_sensor.${P}_is_charging`]: "off",
+  [`sensor.${P}_charger_type`]: "none",
+  [`sensor.${P}_audio_output_target`]: "unavailable",
+  [`binary_sensor.${P}_game_running`]: "on",
+  [`sensor.${P}_current_game`]: "Hyrule Warriors: Age of Calamity",
+  [`sensor.${P}_current_game_id`]: "01002B00111A2000",
+  [`sensor.${P}_telemetry_heartbeat`]: "230",
+  [`binary_sensor.${P}_telemetry_online`]: "on",
+  "switch.charger": "off",
+};
+
+const page = (body, width) => `<!doctype html><html><head><meta charset="utf-8"><style>
+  html,body{margin:0;background:#111111;font-family:Roboto,"Segoe UI",system-ui,sans-serif}
+  #root{padding:16px;width:${width}px;
+    --primary-text-color:#e1e1e1;--secondary-text-color:#9b9b9b;--divider-color:rgba(225,225,225,0.12);
+    --secondary-background-color:#282828;--primary-color:#03a9f4}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .tile{background:#1c1c1c;border:1px solid #2c2c2c;border-radius:12px;padding:10px 10px 8px;color:#bdbdbd;
+    font:12px/1.3 Roboto,"Segoe UI",system-ui,sans-serif;text-align:center}
+  .tile svg{width:100%;height:auto;display:block;margin-bottom:6px}
+</style></head><body><div id="root">${body}</div>
+<script>
+const ICONS=${JSON.stringify(icons)};
+customElements.define("ha-card",class extends HTMLElement{constructor(){super();this.attachShadow({mode:"open"}).innerHTML=
+  '<style>:host{display:block;background:#1c1c1c;border:1px solid #2c2c2c;border-radius:12px;color:#e1e1e1}</style><slot></slot>';}});
+customElements.define("ha-icon",class extends HTMLElement{static get observedAttributes(){return["icon"]}
+  connectedCallback(){this.r()} attributeChangedCallback(){this.r()}
+  r(){const d=ICONS[this.getAttribute("icon")]||"";this.style.display="inline-flex";
+    this.innerHTML='<svg viewBox="0 0 24 24" style="width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);fill:currentColor"><path d="'+d+'"/></svg>';}});
+const S=${JSON.stringify(states)};
+const hass={states:Object.fromEntries(Object.entries(S).map(([k,v])=>[k,{entity_id:k,state:v,attributes:{},last_updated:new Date().toISOString()}])),
+  locale:{language:"en"},callService:async()=>{}};
+</script>
+<script>${bundle.replace(/<\/script/gi, "<\\/script")}</script>
+<script>
+const card=(cfg)=>{const c=document.createElement("nintendo-switch-card");c.setConfig({type:"custom:nintendo-switch-card",entity:"${P}",...cfg});c.hass=hass;return c;};
+(async()=>{
+  const mode=document.body.dataset.mode;
+  const rootEl=document.getElementById("root");
+  if(mode==="card"){const c=card({power_switch:"switch.charger"});rootEl.appendChild(c);await c.updateComplete;}
+  else{
+    const grid=document.createElement("div");grid.className="grid";rootEl.appendChild(grid);
+    let i=0;
+    for(const t of ${JSON.stringify(themes)}){
+      const c=card({theme:t});c.style.position="absolute";c.style.left="-9999px";document.body.appendChild(c);await c.updateComplete;
+      const svg=c.shadowRoot.querySelector(".hero svg").outerHTML.replace(/nsc(\\w+)/g,"nsc$1_"+(i++));
+      c.remove();
+      const tile=document.createElement("div");tile.className="tile";tile.innerHTML=svg+"<div>"+t+"</div>";grid.appendChild(tile);
+    }
+  }
+  document.body.setAttribute("data-h",String(Math.ceil(rootEl.getBoundingClientRect().height)));
+})();
+</script></body></html>`;
+
+const work = mkdtempSync(join(tmpdir(), "nsc-shot-"));
+function shoot(name, mode, width) {
+  const html = join(work, `${name}.html`);
+  writeFileSync(html, page("", width).replace("<body>", `<body data-mode="${mode}">`));
+  const url = pathToFileURL(html).href;
+  const common = ["--headless=new", "--disable-gpu", "--hide-scrollbars", `--user-data-dir=${join(work, "profile")}`];
+  const dom = execFileSync(chrome, [...common, "--virtual-time-budget=4000", `--window-size=${width + 32},2000`, "--dump-dom", url],
+    { encoding: "utf8", maxBuffer: 64 << 20 });
+  const h = Number(/data-h="(\d+)"/.exec(dom)?.[1]);
+  if (!h) throw new Error(`${name}: could not measure the page`);
+  const out = join(root, "assets", `${name}.png`);
+  execFileSync(chrome, [...common, "--virtual-time-budget=4000", "--force-device-scale-factor=2",
+    `--window-size=${width + 32},${h}`, `--screenshot=${out}`, url], { stdio: "ignore" });
+  console.log(`${out} (${width + 32}x${h} @2x)`);
+}
+shoot("card", "card", 448);
+shoot("themes", "themes", 900);

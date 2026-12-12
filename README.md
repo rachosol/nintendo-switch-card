@@ -1,7 +1,7 @@
 # Nintendo Switch Card
 
 <p align="center">
-  <img src="assets/example-native-mqtt.png" alt="Nintendo Switch Card shown in Home Assistant with charge, battery and telemetry" width="500">
+  <img src="assets/card.png" alt="Nintendo Switch Card with charge, battery, charger button, current game and telemetry" width="480">
 </p>
 
 An independent Home Assistant Lovelace port of [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-switch-card), adapted by [rachosol](https://github.com/rachosol) for the native MQTT telemetry published by [Switch HA Native](https://github.com/rachosol/switch-ha-native-port).
@@ -23,7 +23,8 @@ This port is based on the original [Nintendo Switch Card by Hudson Brendon](http
   it is lower both in sleep and while running only on battery.
 - Default stats for voltage, battery temperature, battery health and telemetry heartbeat.
 - No controls, refresh button or overflow menu unless an installation explicitly configures an action or a charger switch.
-- Optional **Charger** button (`power_switch`) that toggles the smart plug feeding the dock or charger, and turns green while it is on.
+- Optional **Charger** button (`power_switch`) in the top-right corner that toggles the smart plug feeding the dock or charger, and turns green while it is on.
+- Console colours for 33 official editions (`theme`) plus your own (`colors`).
 - English, Spanish and Brazilian Portuguese user interface.
 - Explicit entity overrides for installations whose Home Assistant entity IDs include a suffix such as `_2` after a prior MQTT discovery cleanup.
 
@@ -65,13 +66,38 @@ Use the IDs listed in **Settings → Devices & services → Entities** for your 
 
 ### Charger button
 
-If the dock or charger is powered through a smart plug, add its entity as `power_switch`. The card then shows a **Charger** button in its lower bar: it calls `<domain>.toggle` on that entity (for example `switch.toggle`), is highlighted while the plug is on, and is disabled while the plug is unavailable. Without `power_switch` the card layout is unchanged.
+If the dock or charger is powered through a smart plug, add its entity as `power_switch`. The card then shows a **Charger** button in the top-right corner of the header: it calls `<domain>.toggle` on that entity (for example `switch.toggle`), is highlighted while the plug is on, and is disabled while the plug is unavailable. Without `power_switch` the card layout is unchanged.
 
 ```yaml
 type: custom:nintendo-switch-card
 entity: nintendo_switch
 power_switch: switch.nintendo_switch
 ```
+
+### Console colours
+
+`theme` picks the colours of an official edition (default `oled_white`); `colors`
+overrides any of them with hex values (`left` and `right` Joy-Con, `body` = the
+console front or the whole Lite shell, `buttons` = Lite buttons and sticks).
+Special editions are suggested with simple shapes only, without logos or artwork.
+
+```yaml
+type: custom:nintendo-switch-card
+entity: nintendo_switch
+theme: standard_neon          # the original card's look
+colors:                       # optional
+  right: "#ff3278"
+```
+
+<img src="assets/themes.png" alt="All console colour presets" width="720">
+
+| Model | Presets |
+| --- | --- |
+| Nintendo Switch | `standard_gray`, `standard_neon`, `standard_mario_red`, `standard_splatoon_2`, `standard_neon_blue_yellow`, `standard_neon_purple_orange`, `standard_monster_hunter_xx`, `standard_pokemon_lets_go`, `standard_smash_ultimate`, `standard_diablo_iii`, `standard_dragon_quest_xi_s`, `standard_tsum_tsum`, `standard_animal_crossing`, `standard_fortnite_wildcat`, `standard_fortnite_fleet_force`, `standard_mario_red_blue`, `standard_monster_hunter_rise` |
+| OLED model | `oled_white`, `oled_neon`, `oled_splatoon_3`, `oled_pokemon_scarlet_violet`, `oled_zelda_totk`, `oled_mario_red` |
+| Lite | `lite_turquoise`, `lite_yellow`, `lite_gray`, `lite_coral`, `lite_blue`, `lite_pokemon_sword_shield`, `lite_pokemon_dialga_palkia`, `lite_animal_crossing_isabelle`, `lite_animal_crossing_timmy_tommy`, `lite_zelda_hyrule` |
+
+An `image` (URL or `/local/...`) still replaces the drawing entirely.
 
 ### Game catalog in Home Assistant
 
@@ -111,6 +137,10 @@ read-only, as before.
 
 ## Development
 
+`npm run build && npm run screenshot` regenerates `assets/card.png` and
+`assets/themes.png` with headless Chrome and a mock Home Assistant (set `CHROME`
+if Chrome is not in its default path). Refresh them with every visual change.
+
 ```bash
 npm install
 npm test
@@ -128,7 +158,7 @@ This is a derivative port of Hudson Brendon's Nintendo Switch Card. The upstream
 
 Port independiente de la tarjeta Lovelace [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-switch-card), adaptado por [rachosol](https://github.com/rachosol) para la telemetría MQTT nativa de [Switch HA Native](https://github.com/rachosol/switch-ha-native-port).
 
-Conserva el nombre `custom:nintendo-switch-card` para compatibilidad. El encabezado muestra únicamente estado de carga y porcentaje de batería; el voltaje se muestra una sola vez en las métricas inferiores. Además presenta juego actual, estado de consola, temperatura, salud y pulso de telemetría. La cadencia de telemetría no se usa para inferir reposo: es menor tanto en reposo como cuando la consola funciona sólo con batería. La ilustración predeterminada usa Joy-Con blancos. Sin acciones configuradas, la tarjeta no muestra botón de recarga, menú, submenú ni barra de controles. Con la opción `power_switch` (por ejemplo `power_switch: switch.nintendo_switch`, el enchufe inteligente que alimenta la base o el cargador) muestra un botón **Cargador** que lo enciende y apaga (`<dominio>.toggle`), se resalta en verde mientras está encendido y queda deshabilitado si el enchufe no está disponible. Las funciones retiradas del esquema antiguo (streaming, notificaciones, controles remotos, audio, mandos y tipo de cargador) no forman parte de este port.
+Conserva el nombre `custom:nintendo-switch-card` para compatibilidad. El encabezado muestra únicamente estado de carga y porcentaje de batería; el voltaje se muestra una sola vez en las métricas inferiores. Además presenta juego actual, estado de consola, temperatura, salud y pulso de telemetría. La cadencia de telemetría no se usa para inferir reposo: es menor tanto en reposo como cuando la consola funciona sólo con batería. La ilustración predeterminada es la OLED blanca; `theme` elige los colores de 33 ediciones oficiales (Switch, OLED y Lite, ver la tabla en inglés) y `colors` permite colores propios (`left`, `right`, `body`, `buttons`). Sin acciones configuradas, la tarjeta no muestra botón de recarga, menú, submenú ni barra de controles. Con la opción `power_switch` (por ejemplo `power_switch: switch.nintendo_switch`, el enchufe inteligente que alimenta la base o el cargador) muestra arriba a la derecha un botón **Cargador** que lo enciende y apaga (`<dominio>.toggle`), se resalta en verde mientras está encendido y queda deshabilitado si el enchufe no está disponible. Las funciones retiradas del esquema antiguo (streaming, notificaciones, controles remotos, audio, mandos y tipo de cargador) no forman parte de este port.
 
 ## Proyecto original
 

@@ -41,6 +41,10 @@ export interface NintendoSwitchCardConfig {
   catalog_entity?: string;
   /** Optional script that saves a catalog entry: fields `title_id` and `name` (empty name deletes). */
   catalog_script?: string;
+  /** Console colours: a preset name from THEMES (default `oled_white`). */
+  theme?: string;
+  /** Per-colour overrides (hex) applied on top of the theme. */
+  colors?: { left?: string; right?: string; body?: string; buttons?: string };
 }
 
 export type ResolvedEntities = Record<EntityKey, string>;

@@ -204,3 +204,16 @@ sensor. `examples/game_catalog.yaml` includes the same lookup with English
 names (`sensor.nintendo_switch_current_game_name`). The SD's `titles.txt` was
 deleted after a byte-for-byte backup, and the Switch HA Native installer 1.1.0
 no longer recreates it.
+
+## v0.1.13 - Console colours, charger button in the header (2026-12-11)
+
+- The **Charger** button (`power_switch`) moved to the free top-right slot of
+  the header (charge | battery | charger), so the card is symmetric; the lower
+  toolbar now appears only for `actions` or audio.
+- New `theme` option with 33 presets (17 original model, 6 OLED, 10 Lite;
+  default `oled_white`) and `colors` overrides (`left`, `right`, `body`,
+  `buttons`). The SVG is generated from the theme: OLED has a slimmer bezel,
+  the Lite is a one-piece shell with a D-pad; special editions use simple shapes.
+- `npm run screenshot` (scripts/screenshot.mjs) renders `assets/card.png` and
+  `assets/themes.png` with headless Chrome and a mock hass; README now uses them.
+- Tests: 117/117.

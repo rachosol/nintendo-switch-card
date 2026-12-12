@@ -3,7 +3,7 @@ import { customElement, property, state } from "lit/decorators.js";
 import { CARD_NAME, CARD_VERSION } from "./const";
 import { cardStyles } from "./styles";
 import "./editor";
-import { svgHandheld } from "./assets/switch-svg";
+import { THEMES, isHexColor, renderHandheld, resolveTheme } from "./assets/switch-svg";
 import { resolveEntities } from "./helpers/resolve-entities";
 import { computeStateLine } from "./helpers/compute-state-line";
 import { formatStat } from "./helpers/format-stat";
@@ -77,6 +77,19 @@ export class NintendoSwitchCard extends LitElement {
     if (config.catalog_script && !config.catalog_script.startsWith("script.")) {
       throw new Error("invalid_config: catalog_script must be a script entity id such as `script.save_game`");
     }
+    if (config.theme !== undefined && !(typeof config.theme === "string" && config.theme in THEMES)) {
+      throw new Error(`invalid_config: theme must be one of ${Object.keys(THEMES).join(", ")}`);
+    }
+    if (config.colors !== undefined) {
+      if (typeof config.colors !== "object" || config.colors === null) {
+        throw new Error("invalid_config: colors must be a mapping of left/right/body/buttons to hex colours");
+      }
+      for (const [k, v] of Object.entries(config.colors)) {
+        if (!["left", "right", "body", "buttons"].includes(k) || !isHexColor(v)) {
+          throw new Error(`invalid_config: colors.${k} must be a hex colour such as #ff3c28 (keys: left, right, body, buttons)`);
+        }
+      }
+    }
     if (config.image && config.image !== "switch-default") {
       try {
         if (!config.image.startsWith("/local/") && !config.image.startsWith("/")) {
@@ -136,6 +149,7 @@ export class NintendoSwitchCard extends LitElement {
           <ha-icon icon="${charging ? "mdi:flash" : "mdi:battery"}"></ha-icon>
           <span>${battery === "unavailable" ? "—" : `${battery}%`}</span>
         </div>
+        <div class="header-item power-slot">${this._renderPower(this._resolveLang())}</div>
       </div>
     `;
   }
@@ -147,7 +161,7 @@ export class NintendoSwitchCard extends LitElement {
       <div class="hero ${unavailable ? "unavailable" : ""}">
         ${useImg
           ? html`<img src=${image!} alt="Nintendo Switch" />`
-          : svgHandheld}
+          : renderHandheld(resolveTheme(this._config!.theme, this._config!.colors))}
       </div>
     `;
   }
@@ -389,13 +403,11 @@ export class NintendoSwitchCard extends LitElement {
     const actions = this._config?.actions ?? this._defaultActions();
     const audioState = this._stateOf(ents.audio_output);
     const audioAvailable = audioState !== "unavailable";
-    const hasPower = !!this._config?.power_switch;
-    if (actions.length === 0 && !audioAvailable && !hasPower) return nothing;
+    if (actions.length === 0 && !audioAvailable) return nothing;
 
     return html`
       <div class="toolbar">
         <div class="tool-group">
-          ${this._renderPower(lang)}
           ${actions.map((a) => {
             const label = a.name_key ? localize(a.name_key, lang) : (a.name ?? a.service);
             const cls = a.name_key === "action.reboot"

@@ -46,3 +46,33 @@ describe("hero", () => {
     c.remove();
   });
 });
+
+describe("hero theme", () => {
+  it("renders the selected preset", async () => {
+    const c = await mountCard({ entity: "ns", theme: "lite_turquoise" });
+    expect(c.shadowRoot?.querySelector(".hero svg")?.getAttribute("data-model")).toBe("lite");
+    c.remove();
+  });
+
+  it("applies colour overrides", async () => {
+    const c = await mountCard({ entity: "ns", theme: "standard_neon", colors: { left: "#123456" } });
+    const stop = c.shadowRoot?.querySelector("#nscPaintL stop");
+    expect(stop?.getAttribute("stop-color")).toBe("#123456");
+    c.remove();
+  });
+
+  it("rejects an unknown theme and bad colours", () => {
+    const c = document.createElement(CARD_NAME) as CardEl;
+    expect(() => c.setConfig({ type: `custom:${CARD_NAME}`, entity: "ns", theme: "rainbow" })).toThrow(/theme/);
+    expect(() =>
+      c.setConfig({ type: `custom:${CARD_NAME}`, entity: "ns", colors: { left: "blue" } })
+    ).toThrow(/colors\.left/);
+    expect(() =>
+      c.setConfig({
+        type: `custom:${CARD_NAME}`,
+        entity: "ns",
+        colors: { stripes: "#ffffff" } as unknown as NintendoSwitchCardConfig["colors"],
+      })
+    ).toThrow(/colors\.stripes/);
+  });
+});
