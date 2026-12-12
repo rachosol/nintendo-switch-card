@@ -3,6 +3,8 @@ export interface FormatStatOpts {
   multiply?: number;
   precision?: number;
   suffix?: string;
+  /** Upper bound applied after `multiply` (e.g. 100 for a percentage). */
+  max?: number;
 }
 
 const UNAVAILABLE = new Set(["unavailable", "unknown", "none", ""]);
@@ -10,12 +12,13 @@ const UNAVAILABLE = new Set(["unavailable", "unknown", "none", ""]);
 export function formatStat(value: string | undefined, opts: FormatStatOpts): string {
   if (value === undefined || UNAVAILABLE.has(value)) return "—";
 
-  const wantsNumeric = opts.multiply !== undefined || opts.precision !== undefined;
+  const wantsNumeric = opts.multiply !== undefined || opts.precision !== undefined || opts.max !== undefined;
 
   if (wantsNumeric) {
     const n = Number(value);
     if (!Number.isFinite(n)) return "—";
-    const multiplied = opts.multiply !== undefined ? n * opts.multiply : n;
+    const scaled = opts.multiply !== undefined ? n * opts.multiply : n;
+    const multiplied = opts.max !== undefined ? Math.min(scaled, opts.max) : scaled;
     const formatted = opts.precision !== undefined
       ? multiplied.toFixed(opts.precision)
       : String(multiplied);

@@ -70,7 +70,7 @@ customElements.define("ha-card",class extends HTMLElement{constructor(){super();
 customElements.define("ha-icon",class extends HTMLElement{static get observedAttributes(){return["icon"]}
   connectedCallback(){this.r()} attributeChangedCallback(){this.r()}
   r(){const d=ICONS[this.getAttribute("icon")]||"";this.style.display="inline-flex";
-    this.innerHTML='<svg viewBox="0 0 24 24" style="width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);fill:currentColor"><path d="'+d+'"/></svg>';}});
+    (this.shadowRoot||this.attachShadow({mode:"open"})).innerHTML='<svg viewBox="0 0 24 24" style="width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);fill:currentColor"><path d="'+d+'"/></svg>';}});
 const S=${JSON.stringify(states)};
 const hass={states:Object.fromEntries(Object.entries(S).map(([k,v])=>[k,{entity_id:k,state:v,attributes:{},last_updated:new Date().toISOString()}])),
   locale:{language:"en"},callService:async()=>{}};

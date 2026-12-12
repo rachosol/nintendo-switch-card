@@ -33,4 +33,9 @@ describe("formatStat", () => {
   it("preserves non-numeric string when no multiply/precision", () => {
     expect(formatStat("speaker", {})).toBe("speaker");
   });
+  it("applies max after multiply", () => {
+    expect(formatStat("101.1", { unit: "%", precision: 0, max: 100 })).toBe("100 %");
+    expect(formatStat("87.4", { unit: "%", precision: 0, max: 100 })).toBe("87 %");
+    expect(formatStat("1500", { unit: "V", multiply: 0.1, precision: 0, max: 100 })).toBe("100 V");
+  });
 });

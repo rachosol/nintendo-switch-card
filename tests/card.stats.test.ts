@@ -23,20 +23,42 @@ async function mountCard(
 }
 
 describe("stats grid", () => {
-  it("renders 4 default stats with values", async () => {
+  it("renders the 4 battery stats under a Battery title", async () => {
     const c = await mountCard({ entity: "ns" }, {
+      battery_level: "66",
       battery_voltage: "4123",
       battery_health: "100",
       battery_temperature: "37.2",
       telemetry_heartbeat: "74",
     });
-    const stats = c.shadowRoot?.querySelectorAll(".stat");
-    expect(stats?.length).toBe(4);
+    const items = [...(c.shadowRoot?.querySelectorAll(".stat") ?? [])];
+    expect(items.map((e) => e.getAttribute("title"))).toEqual(["Charge", "Health", "Temperature", "Voltage"]);
+    expect(items.map((e) => e.querySelector("ha-icon")?.getAttribute("icon")))
+      .toEqual(["mdi:battery", "mdi:battery-heart-variant", "mdi:thermometer", "mdi:current-dc"]);
     const text = c.shadowRoot?.querySelector(".stats")?.textContent ?? "";
+    expect(text).toContain("66 %");
     expect(text).toContain("4.12");
     expect(text).toContain("37.2");
-    expect(text).toContain("Health");
-    expect(text).toContain("Telemetry");
+    expect(text).not.toContain("74");
+    expect(c.shadowRoot?.querySelector(".stats-title")?.textContent).toContain("Battery");
+    c.remove();
+  });
+
+  it("shows no title for custom stats unless stats_title is set", async () => {
+    const custom = [{ entity: "sensor.ns_battery_health", unit: "%", subtitle: "Health" }];
+    const a = await mountCard({ entity: "ns", stats: custom });
+    expect(a.shadowRoot?.querySelector(".stats-title")).toBeNull();
+    a.remove();
+    const b = await mountCard({ entity: "ns", stats: custom, stats_title: "Mine" });
+    expect(b.shadowRoot?.querySelector(".stats-title")?.textContent).toContain("Mine");
+    b.remove();
+  });
+
+  it("caps the default battery health at 100 %", async () => {
+    const c = await mountCard({ entity: "ns" }, { battery_health: "101.1" });
+    const text = c.shadowRoot?.querySelector(".stats")?.textContent ?? "";
+    expect(text).toContain("100 %");
+    expect(text).not.toContain("101");
     c.remove();
   });
 

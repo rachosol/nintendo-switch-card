@@ -25,8 +25,8 @@ A port of [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-switc
 <table>
   <tr>
     <td align="center" width="40%">
-      <img src="assets/card.png" alt="The card with charge, battery, the Charger button, the current game and telemetry" width="100%"><br/>
-      <sub><strong>Card</strong><br/>Charge, battery and Charger button in the header, the console, the current game and the default stats</sub>
+      <img src="assets/card.png" alt="The card with the charging state, telemetry, the Charger button, the current game and the battery row" width="100%"><br/>
+      <sub><strong>Card</strong><br/>Charging state, telemetry and Charger button in the header, the console with the game icon, the current game and the battery row</sub>
     </td>
     <td align="center" width="60%">
       <img src="assets/themes.png" alt="All 33 console colour themes" width="100%"><br/>
@@ -46,7 +46,7 @@ A port of [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-switc
 - **Game icon on the screen:** `game_icon_url` draws the running game's icon on the console screen, like the HOME menu tile; games without an icon keep the plain screen.
 - **Game catalog in Home Assistant:** press and hold the current game to name a homebrew, port or unknown title, or to correct a name, without removing the SD card. Official names come from the list shipped with Switch HA Native, looked up by [`examples/game_catalog.yaml`](examples/game_catalog.yaml).
 - **Entity overrides:** works with entity IDs that carry a suffix such as `_2` after an MQTT discovery cleanup.
-- **Default stats:** battery voltage, battery temperature, battery health and telemetry heartbeat.
+- **Battery row:** charge, health (capped at 100 %), temperature and voltage of the battery, shown like the header (icon + value, name on hover) under a "Battery" title. The telemetry heartbeat sits in the header.
 - **Three languages:** English, Spanish and Brazilian Portuguese user interface.
 - **No clutter:** no refresh button, menu or toolbar unless you configure `actions` or an audio entity is available.
 
@@ -95,7 +95,8 @@ Everything except `stats`, `actions` and `notify_action` can be set from the vis
 | `compact` | boolean | `false` | Hides the stats and the toolbar. |
 | `game_icon_url` | string | — | Path or URL with `{title_id}` (16 upper-case hex digits), e.g. `/local/switch_icons/{title_id}.jpg`. The icon of the running game is drawn on the screen; a missing file (404) keeps the plain screen. |
 | `image` | string | `switch-default` | `switch-default` (the drawing), a `/local/...` path or an absolute URL that replaces the drawing. |
-| `stats` | list | voltage, temperature, health, telemetry | Up to 4 items: `entity`, `subtitle` (text, or `stat.voltage`, `stat.temperature`, `stat.health`, `stat.telemetry`…, translated), optional `unit`, `multiply`, `precision`, `suffix`. Unavailable stats are hidden. YAML only. |
+| `stats` | list | charge, health, temperature, voltage | Up to 4 items: `entity`, `subtitle` (text, or `stat.voltage`, `stat.temperature`, `stat.health`, `stat.telemetry`…, translated), optional `icon`, `unit`, `multiply`, `precision`, `suffix`, `max` (upper bound; the default battery health uses 100, because a new battery can report slightly over 100 %). Unavailable stats are hidden. YAML only. |
+| `stats_title` | string | `Battery` (default stats) | Title of the stats row. Custom stats have no title unless set. YAML only. |
 | `actions` | list | none | Toolbar buttons: `service` (`domain.service`), optional `service_data`, `target`, `icon` (default `mdi:flash`), `name` or `name_key`. YAML only. |
 | `notify_action` | map | — | `service`, optional `target`, `service_data`. Accepted and preserved by the editor; the current card does not use it. YAML only. |
 
@@ -255,9 +256,25 @@ Keep every game name in Home Assistant instead of `titles.txt` on the SD card. H
 
 When the console reports a title only by its ID, the card shows "Press and hold to name this game". Press and hold the game line (right click or Enter also work) to open the editor, type the name and **Save**. The same editor corrects or deletes a saved name, and **Catalog** lists every entry so any of them can be edited, not only the current game. A catalog name also overrides a name the console already knows. Without these two options the card is read-only.
 
+### Adding an unidentified game
+
+A homebrew, a port, a sphaira forwarder or a game missing from the official list appears as a 16-digit title ID (for example `05D9D711F4910000`). To give it a name:
+
+1. **Start the game on the console** and wait until the card shows it: the game line reads "Press and hold to name this game".
+2. **Press and hold that line** (on a computer, right click it, or focus it and press Enter). The editor opens with the title ID already filled in.
+3. **Type the name** as you want to see it (paste it if you like; accents and symbols such as ™ are fine) and press **Save**. The name appears at once and is kept across restarts.
+4. **Optional, add its icon:** save a square image as `/config/www/switch_icons/<TITLE ID>.jpg` (see [Game icons](#game-icons)). It shows on the console screen within a minute, without reloading.
+
+Good to know:
+
+- **Correcting or deleting:** press and hold the game again, or open **Catalog** to edit any entry even when that game is not running. Saving an empty name deletes the entry.
+- **Forwarders:** the title ID of a sphaira forwarder is derived from the NRO path, and the path is case-sensitive. Renaming or moving the NRO (`dusk.nro` → `Dusk.nro`) gives a new ID, so the game needs to be named again; keep the path stable.
+- **Without the card:** call `script.nintendo_switch_catalog_save` from *Developer tools → Actions* with `title_id` and `name`.
+- If the line never offers to name the game, check that `catalog_entity` and `catalog_script` are set; without them the card is read-only.
+
 ### Game icons
 
-Put one square image per title in `/config/www/switch_icons/` named after its title ID (`05D9D711F4910000.jpg`; 256 x 256 like the HOME menu) and set `game_icon_url: /local/switch_icons/{title_id}.jpg`. For a sphaira forwarder the title ID derives from the NRO path, so the same icon file keeps working when the forwarder is re-created for that path. A homebrew NRO already carries a 256 x 256 JPEG icon in its ASET section, which is a good starting point. Titles without a file just keep the plain screen; the card does not request a missing icon again until the page reloads.
+Put one square image per title in `/config/www/switch_icons/` named after its title ID (`05D9D711F4910000.jpg`; 256 x 256 like the HOME menu) and set `game_icon_url: /local/switch_icons/{title_id}.jpg`. For a sphaira forwarder the title ID derives from the NRO path, so the same icon file keeps working when the forwarder is re-created for that path. A homebrew NRO already carries a 256 x 256 JPEG icon in its ASET section, which is a good starting point. Titles without a file just keep the plain screen. A missing icon is requested again after a minute (with a cache-busting query, because Home Assistant tells browsers to cache a `/local/` 404 for a month), so an icon added later appears without reloading.
 
 ---
 

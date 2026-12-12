@@ -146,13 +146,17 @@ export class NintendoSwitchCard extends LitElement {
   }
 
   private _renderHeader(ents: ResolvedEntities): TemplateResult {
-    const battery = this._stateOf(ents.battery_level);
     const charging = this._stateOf(ents.is_charging) === "on";
+    const lang = this._resolveLang();
     const chargeText = charging
-      ? localize("state.charging", this._resolveLang())
-      : localize("state.not_charging", this._resolveLang());
-    const batNum = Number(battery);
-    const isLow = !charging && Number.isFinite(batNum) && batNum > 0 && batNum < 15;
+      ? localize("state.charging", lang)
+      : localize("state.not_charging", lang);
+    // The battery charge lives in the battery row below; the header keeps the
+    // console-wide telemetry pulse (hidden when the entity does not exist).
+    const heartbeat = this._stateOf(ents.telemetry_heartbeat);
+    const hasHeartbeat = heartbeat !== undefined && heartbeat !== "unavailable";
+    const offline = this._stateOf(ents.telemetry_online) === "off";
+    const telemetryLabel = localize("stat.telemetry", lang);
 
     return html`
       <div class="header">
@@ -160,11 +164,14 @@ export class NintendoSwitchCard extends LitElement {
           <ha-icon icon="${charging ? "mdi:power-plug" : "mdi:power-plug-off"}"></ha-icon>
           <span>${chargeText}</span>
         </div>
-        <div class="header-item battery ${charging ? "charging-pulse" : ""} ${isLow ? "battery-low" : ""}">
-          <ha-icon icon="${charging ? "mdi:flash" : "mdi:battery"}"></ha-icon>
-          <span>${battery === "unavailable" ? "—" : `${battery}%`}</span>
-        </div>
-        <div class="header-item power-slot">${this._renderPower(this._resolveLang())}</div>
+        ${hasHeartbeat
+          ? html`<div class="header-item telemetry ${offline ? "offline" : ""}"
+              title="${telemetryLabel}" aria-label="${telemetryLabel}: ${heartbeat}">
+              <ha-icon icon="mdi:heart-pulse"></ha-icon>
+              <span class="telemetry-value">${formatStat(heartbeat, { precision: 0 })}</span>
+            </div>`
+          : html`<div class="header-item"></div>`}
+        <div class="header-item power-slot">${this._renderPower(lang)}</div>
       </div>
     `;
   }
@@ -359,10 +366,12 @@ export class NintendoSwitchCard extends LitElement {
 
   private _defaultStats(ents: ResolvedEntities): StatConfig[] {
     return [
-      { entity: ents.battery_voltage, unit: "V", multiply: 0.001, precision: 2, subtitle: "stat.voltage" },
-      { entity: ents.battery_temperature, unit: "°C", precision: 1, subtitle: "stat.temperature" },
-      { entity: ents.battery_health, unit: "%", precision: 0, subtitle: "stat.health" },
-      { entity: ents.telemetry_heartbeat, precision: 0, subtitle: "stat.telemetry" },
+      { entity: ents.battery_level, unit: "%", precision: 0, subtitle: "stat.charge", icon: "mdi:battery" },
+      // Battery age: full-charge capacity / design capacity. A new battery can read
+      // slightly above 100 %; the card shows it as 100 %.
+      { entity: ents.battery_health, unit: "%", precision: 0, max: 100, subtitle: "stat.health", icon: "mdi:battery-heart-variant" },
+      { entity: ents.battery_temperature, unit: "°C", precision: 1, subtitle: "stat.temperature", icon: "mdi:thermometer" },
+      { entity: ents.battery_voltage, unit: "V", multiply: 0.001, precision: 2, subtitle: "stat.voltage", icon: "mdi:current-dc" },
     ];
   }
 
@@ -370,23 +379,40 @@ export class NintendoSwitchCard extends LitElement {
     const stats = this._config!.stats ?? this._defaultStats(ents);
     const lang = this._resolveLang();
     const visibleStats = stats.filter((s) => this._stateOf(s.entity) !== "unavailable");
+    // The default row is all battery data, so it gets a "Battery" title; custom
+    // stats only get a title when stats_title is set.
+    const title = this._config!.stats_title
+      ?? (this._config!.stats ? undefined : localize("stat.battery_title", lang));
+    const charging = this._stateOf(ents.is_charging) === "on";
+    const level = Number(this._stateOf(ents.battery_level));
+    const isLow = !charging && Number.isFinite(level) && level > 0 && level < 15;
+    if (!visibleStats.length) return html``;
+    // Same look as the header: icon + value side by side, the name in the
+    // tooltip. A stat without an icon shows its name as text instead.
     return html`
       <div class="stats">
+        ${title ? html`<div class="stats-title">${title}</div>` : nothing}
         ${visibleStats.map((s) => {
+          const isCharge = s.entity === ents.battery_level;
           const raw = this._stateOf(s.entity);
           const formatted = formatStat(raw, {
             unit: s.unit,
             multiply: s.multiply,
             precision: s.precision,
             suffix: s.suffix,
+            max: s.max,
           });
           const label = s.subtitle.startsWith("stat.")
             ? localize(s.subtitle, lang)
             : s.subtitle;
+          const icon = isCharge && charging ? "mdi:battery-charging" : s.icon;
           return html`
-            <div class="stat">
-              <div class="stat-value">${formatted}</div>
-              <div class="stat-label">${label}</div>
+            <div class="stat ${isCharge ? "charge" : ""} ${isCharge && charging ? "charging-pulse" : ""} ${isCharge && isLow ? "battery-low" : ""}"
+              title="${label}" aria-label="${label}: ${formatted}">
+              ${icon
+                ? html`<ha-icon icon="${icon}"></ha-icon>`
+                : html`<span class="stat-label">${label}</span>`}
+              <span class="stat-value">${formatted}</span>
             </div>
           `;
         })}

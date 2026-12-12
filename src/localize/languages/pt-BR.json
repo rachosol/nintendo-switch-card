@@ -18,7 +18,9 @@
     "health": "Saúde",
     "temperature": "Temperatura",
     "telemetry": "Telemetria",
-    "charger": "Carregador"
+    "charger": "Carregador",
+    "charge": "Carga",
+    "battery_title": "Bateria"
   },
   "action": {
     "reboot": "Reiniciar",

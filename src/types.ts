@@ -6,6 +6,10 @@ export interface StatConfig {
   multiply?: number;
   precision?: number;
   suffix?: string;
+  /** Upper bound for the shown value (e.g. 100 for a percentage). */
+  max?: number;
+  /** Icon shown next to the value (e.g. mdi:thermometer). Without it, the subtitle is shown as text. */
+  icon?: string;
   subtitle: string;
 }
 
@@ -33,6 +37,8 @@ export interface NintendoSwitchCardConfig {
   compact?: boolean;
   language?: string;
   stats?: StatConfig[];
+  /** Title above the stats row. Defaults to "Battery" for the default stats; none for custom stats. */
+  stats_title?: string;
   actions?: ActionConfig[];
   notify_action?: NotifyAction;
   /** Optional on/off entity (e.g. the charger smart plug) shown as a toggle button. */

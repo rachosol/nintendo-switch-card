@@ -26,14 +26,17 @@ export const cardStyles = css`
     opacity: 0.75;
   }
   .header-item.power-slot { justify-self: end; }
-  .header-item.charging-pulse {
+  .header-item.telemetry { justify-self: center; }
+  .header-item.telemetry.offline { opacity: 0.45; }
+  .charging-pulse .stat-value {
     color: #00a854;
     animation: pulse 1.5s ease-in-out infinite;
   }
-  .header-item.battery-low {
+  .battery-low .stat-value {
     color: #d32f2f;
     animation: battery-low 1s ease-in-out infinite;
   }
+
   .hero {
     padding: 18px 12px 8px;
     display: flex;
@@ -61,28 +64,31 @@ export const cardStyles = css`
   .state.charging { color: #00a854; font-weight: 500; }
   .state.error { color: #d32f2f; font-weight: 500; }
   .stats {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    border-top: 1px solid var(--divider-color, #eee);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 12px 16px 14px;
+    font-size: 14px;
+    color: var(--secondary-text-color, #666);
+  }
+  .stats-title {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
   .stat {
-    padding: 12px 6px;
-    text-align: center;
-    border-right: 1px solid var(--divider-color, #eee);
-    transition: transform 150ms ease;
+    display: flex;
+    gap: 4px;
+    align-items: center;
   }
-  .stat:last-child { border-right: 0; }
-  .stat:hover { transform: translateY(-1px); }
-  .stat-value {
-    font-size: 20px;
-    font-weight: 500;
-    color: var(--primary-text-color, #2c2c2c);
+  .stat ha-icon {
+    --mdc-icon-size: 18px;
+    opacity: 0.75;
   }
-  .stat-label {
-    font-size: 12px;
-    color: var(--secondary-text-color, #888);
-    margin-top: 2px;
-  }
+  .stat-value { color: var(--primary-text-color, #2c2c2c); }
   .toolbar {
     display: flex;
     justify-content: space-between;
@@ -136,9 +142,9 @@ export const cardStyles = css`
     50% { opacity: 0.6; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .header-item.charging-pulse,
-    .header-item.battery-low { animation: none; }
-    .stat, .tool { transition: none; }
+    .charging-pulse .stat-value,
+    .battery-low .stat-value { animation: none; }
+    .tool { transition: none; }
   }
   .state.editable {
     cursor: pointer;

@@ -15,10 +15,12 @@
     "volume": "Volumen",
     "voltage": "Voltaje",
     "players": "Mandos",
-    "health": "Salud",
+    "health": "Estado",
     "temperature": "Temperatura",
     "telemetry": "Telemetría",
-    "charger": "Cargador"
+    "charger": "Cargador",
+    "charge": "Carga",
+    "battery_title": "Batería"
   },
   "action": {
     "reboot": "Reiniciar",

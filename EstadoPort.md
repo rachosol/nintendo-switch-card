@@ -248,3 +248,11 @@ remembered and the plain screen stays. Editor field and strings in en/es/pt-BR;
 README section "Game icons" in the three languages. The README screenshot uses a
 neutral placeholder icon (no game art in the repository). Tests: 128/128.
 
+
+## v0.1.17 (2026-12-12)
+
+- The "Health" stat is the battery age that the console reports (full-charge capacity / design capacity). A new battery can read slightly over 100 % (101.1 % on the Switch 1), so the default stat now caps it at 100 % and is labelled "Battery health" / "Estado batería" / "Saúde bateria".
+- New stat option `max` (upper bound).
+- Battery row redesigned: charge (moved from the header), health, temperature and voltage, shown like the header (icon + value, name as tooltip) under a "Battery" title (`stats_title`). The telemetry heartbeat moved to the header. New stat option `icon`.
+- No divider line above the battery row. README: guide "Adding an unidentified game" (en/es/pt-BR), icon retry text updated.
+- Screenshot script: the `ha-icon` stand-in renders into a shadow root, like the real one (writing into its light DOM broke Lit's text bindings next to it). 131 tests.

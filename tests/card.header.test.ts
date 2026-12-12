@@ -20,10 +20,12 @@ async function mountCard(opts: MockHassOpts = {}): Promise<CardEl> {
 }
 
 describe("header", () => {
-  it("shows battery percentage", async () => {
-    const c = await mountCard({ battery_level: "66" });
-    const html = c.shadowRoot?.innerHTML ?? "";
-    expect(html).toContain("66");
+  it("shows the telemetry pulse instead of the battery charge", async () => {
+    const c = await mountCard({ battery_level: "66", telemetry_heartbeat: "230" });
+    const header = c.shadowRoot?.querySelector(".header")?.textContent ?? "";
+    expect(header).toContain("230");
+    expect(header).not.toContain("66");
+    expect(c.shadowRoot?.querySelector(".header-item.telemetry")?.getAttribute("title")).toBe("Telemetry");
     c.remove();
   });
 
@@ -41,15 +43,15 @@ describe("header", () => {
     c.remove();
   });
 
-  it("applies charging-pulse class when charging", async () => {
+  it("applies charging-pulse to the battery charge stat when charging", async () => {
     const c = await mountCard({ is_charging: "on" });
-    expect(c.shadowRoot?.querySelector(".header-item.charging-pulse")).not.toBeNull();
+    expect(c.shadowRoot?.querySelector(".stat.charge.charging-pulse")).not.toBeNull();
     c.remove();
   });
 
-  it("applies battery-low class below 15% when not charging", async () => {
+  it("applies battery-low to the battery charge stat below 15% when not charging", async () => {
     const c = await mountCard({ battery_level: "10", is_charging: "off" });
-    expect(c.shadowRoot?.querySelector(".header-item.battery-low")).not.toBeNull();
+    expect(c.shadowRoot?.querySelector(".stat.charge.battery-low")).not.toBeNull();
     c.remove();
   });
 });

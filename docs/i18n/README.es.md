@@ -25,8 +25,8 @@ Port de [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-switch-
 <table>
   <tr>
     <td align="center" width="40%">
-      <img src="../../assets/card.png" alt="La tarjeta con carga, batería, el botón Cargador, el juego actual y la telemetría" width="100%"><br/>
-      <sub><strong>Tarjeta</strong><br/>Carga, batería y botón Cargador en el encabezado, la consola, el juego actual y las métricas predeterminadas</sub>
+      <img src="../../assets/card.png" alt="La tarjeta con el estado de carga, la telemetría, el botón Cargador, el juego actual y la fila de batería" width="100%"><br/>
+      <sub><strong>Tarjeta</strong><br/>Estado de carga, telemetría y botón Cargador en el encabezado, la consola con el icono del juego, el juego actual y la fila de batería</sub>
     </td>
     <td align="center" width="60%">
       <img src="../../assets/themes.png" alt="Los 33 temas de color de la consola" width="100%"><br/>
@@ -46,7 +46,7 @@ Port de [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-switch-
 - **Icono del juego en la pantalla:** `game_icon_url` dibuja el icono del juego en curso en la pantalla de la consola, como la ficha del menú HOME; los juegos sin icono dejan la pantalla como siempre.
 - **Catálogo de juegos en Home Assistant:** mantén presionado el juego actual para nombrar un homebrew, un port o un título desconocido, o para corregir un nombre, sin sacar la tarjeta SD. Los nombres oficiales vienen de la lista que incluye Switch HA Native y se buscan con [`examples/game_catalog.yaml`](../../examples/game_catalog.yaml).
 - **IDs de entidad explícitos:** funciona con IDs de entidad que llevan un sufijo como `_2` tras una limpieza del descubrimiento MQTT.
-- **Métricas predeterminadas:** voltaje, temperatura y salud de la batería, y pulso de telemetría.
+- **Fila de batería:** carga, estado (con tope de 100 %), temperatura y voltaje de la batería, con el mismo estilo que la cabecera (icono + valor, nombre al pasar el ratón) bajo el título "Batería". El pulso de telemetría va en la cabecera.
 - **Tres idiomas:** interfaz en inglés, español y portugués de Brasil.
 - **Sin ruido:** sin botón de recarga, menú ni barra de herramientas salvo que configures `actions` o haya una entidad de audio disponible.
 
@@ -95,7 +95,8 @@ Todo salvo `stats`, `actions` y `notify_action` se puede ajustar desde el editor
 | `compact` | booleano | `false` | Oculta las métricas y la barra de herramientas. |
 | `game_icon_url` | texto | — | Ruta o URL con `{title_id}` (16 dígitos hexadecimales en mayúsculas), p. ej. `/local/switch_icons/{title_id}.jpg`. Se dibuja el icono del juego en curso en la pantalla; si el archivo no existe (404), la pantalla queda como siempre. |
 | `image` | texto | `switch-default` | `switch-default` (el dibujo), una ruta `/local/...` o una URL absoluta que sustituye el dibujo. |
-| `stats` | lista | voltaje, temperatura, salud, telemetría | Hasta 4 elementos: `entity`, `subtitle` (texto, o `stat.voltage`, `stat.temperature`, `stat.health`, `stat.telemetry`…, traducidos), y opcionalmente `unit`, `multiply`, `precision`, `suffix`. Las métricas no disponibles se ocultan. Solo YAML. |
+| `stats` | lista | carga, estado, temperatura, voltaje | Hasta 4 elementos: `entity`, `subtitle` (texto, o `stat.voltage`, `stat.temperature`, `stat.health`, `stat.telemetry`…, traducidos), y opcionalmente `icon`, `unit`, `multiply`, `precision`, `suffix`, `max` (tope; el estado de batería predeterminado usa 100, porque una batería nueva puede marcar algo más de 100 %). Las métricas no disponibles se ocultan. Solo YAML. |
+| `stats_title` | texto | `Batería` (métricas predeterminadas) | Título de la fila de métricas. Las métricas personalizadas no llevan título si no se indica. Solo YAML. |
 | `actions` | lista | ninguna | Botones de la barra: `service` (`dominio.servicio`), y opcionalmente `service_data`, `target`, `icon` (predeterminado `mdi:flash`), `name` o `name_key`. Solo YAML. |
 | `notify_action` | mapa | — | `service`, y opcionalmente `target`, `service_data`. Se acepta y el editor lo conserva; la tarjeta actual no lo usa. Solo YAML. |
 
@@ -255,9 +256,25 @@ Guarda todos los nombres de juegos en Home Assistant en lugar de `titles.txt` en
 
 Cuando la consola informa un título solo por su ID, la tarjeta muestra «Mantén presionado para nombrar este juego». Mantén presionada la línea del juego (también sirven el clic derecho o Intro) para abrir el editor, escribe el nombre y pulsa **Guardar**. El mismo editor corrige o borra un nombre guardado, y **Catálogo** lista todas las entradas para que cualquiera se pueda editar, no solo la del juego actual. Un nombre del catálogo también tiene prioridad sobre el que la consola ya conoce. Sin estas dos opciones la tarjeta es de solo lectura.
 
+### Añadir un juego no identificado
+
+Un homebrew, un port, un forwarder de sphaira o un juego que no está en la lista oficial aparece con su ID de título de 16 dígitos (por ejemplo `05D9D711F4910000`). Para ponerle nombre:
+
+1. **Abre el juego en la consola** y espera a que la tarjeta lo muestre: la línea del juego dice «Mantén presionado para nombrar este juego».
+2. **Mantén presionada esa línea** (en un ordenador, clic derecho, o selecciónala y pulsa Intro). Se abre el editor con el ID de título ya puesto.
+3. **Escribe el nombre** como quieras verlo (puedes pegarlo; los acentos y símbolos como ™ sirven) y pulsa **Guardar**. El nombre aparece al momento y se conserva tras reiniciar.
+4. **Opcional, añade su icono:** guarda una imagen cuadrada como `/config/www/switch_icons/<ID DE TÍTULO>.jpg` (ver [Iconos de los juegos](#iconos-de-los-juegos)). Aparece en la pantalla de la consola en menos de un minuto, sin recargar.
+
+Conviene saber:
+
+- **Corregir o borrar:** mantén presionado el juego otra vez, o abre **Catálogo** para editar cualquier entrada aunque ese juego no esté abierto. Guardar un nombre vacío borra la entrada.
+- **Forwarders:** el ID de título de un forwarder de sphaira sale de la ruta del NRO, y la ruta distingue mayúsculas. Renombrar o mover el NRO (`dusk.nro` → `Dusk.nro`) da un ID nuevo y habrá que nombrarlo otra vez; mantén la ruta estable.
+- **Sin la tarjeta:** llama a `script.nintendo_switch_catalog_save` desde *Herramientas para desarrolladores → Acciones* con `title_id` y `name`.
+- Si la línea nunca ofrece nombrar el juego, comprueba que `catalog_entity` y `catalog_script` estén configurados; sin ellos la tarjeta es de solo lectura.
+
 ### Iconos de los juegos
 
-Pon una imagen cuadrada por título en `/config/www/switch_icons/` con su ID de título como nombre (`05D9D711F4910000.jpg`; 256 x 256 como el menú HOME) y configura `game_icon_url: /local/switch_icons/{title_id}.jpg`. En un forwarder de sphaira el ID de título sale de la ruta del NRO, así que el mismo icono sigue sirviendo si se vuelve a crear el forwarder para esa ruta. Un NRO homebrew ya trae un icono JPEG de 256 x 256 en su sección ASET, que sirve como punto de partida. Los títulos sin archivo dejan la pantalla como siempre; la tarjeta no vuelve a pedir un icono que falta hasta recargar la página.
+Pon una imagen cuadrada por título en `/config/www/switch_icons/` con su ID de título como nombre (`05D9D711F4910000.jpg`; 256 x 256 como el menú HOME) y configura `game_icon_url: /local/switch_icons/{title_id}.jpg`. En un forwarder de sphaira el ID de título sale de la ruta del NRO, así que el mismo icono sigue sirviendo si se vuelve a crear el forwarder para esa ruta. Un NRO homebrew ya trae un icono JPEG de 256 x 256 en su sección ASET, que sirve como punto de partida. Los títulos sin archivo dejan la pantalla como siempre. Un icono que falta se vuelve a pedir al cabo de un minuto (con un parámetro que evita la caché, porque Home Assistant pide al navegador guardar un 404 de `/local/` durante un mes), así que un icono añadido después aparece sin recargar.
 
 ---
 
