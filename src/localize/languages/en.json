@@ -61,6 +61,7 @@
     "catalog_entity": "Catalog sensor",
     "catalog_script": "Save script",
     "entities": "Entity overrides",
+    "game_icon_url": "Game icon URL with {title_id} (optional)",
     "language": "Language",
     "language_auto": "Home Assistant language",
     "compact": "Compact (hide metrics and toolbar)",

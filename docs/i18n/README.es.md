@@ -43,6 +43,7 @@ Port de [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-switch-
 - **Consola en proporciones reales:** la consola se dibuja como SVG a escala real (modelo original, modelo OLED y Lite).
 - **33 temas de color:** `theme` elige una edición oficial; `colors` sustituye los Joy-Con `left` y `right`, el `body` y los `buttons` de la Lite por tus propios colores hexadecimales.
 - **Editor visual:** el formulario propio de Home Assistant (`ha-form`) edita todas las opciones salvo `stats`, `actions` y `notify_action`, que siguen en modo YAML.
+- **Icono del juego en la pantalla:** `game_icon_url` dibuja el icono del juego en curso en la pantalla de la consola, como la ficha del menú HOME; los juegos sin icono dejan la pantalla como siempre.
 - **Catálogo de juegos en Home Assistant:** mantén presionado el juego actual para nombrar un homebrew, un port o un título desconocido, o para corregir un nombre, sin sacar la tarjeta SD. Los nombres oficiales vienen de la lista que incluye Switch HA Native y se buscan con [`examples/game_catalog.yaml`](../../examples/game_catalog.yaml).
 - **IDs de entidad explícitos:** funciona con IDs de entidad que llevan un sufijo como `_2` tras una limpieza del descubrimiento MQTT.
 - **Métricas predeterminadas:** voltaje, temperatura y salud de la batería, y pulso de telemetría.
@@ -92,6 +93,7 @@ Todo salvo `stats`, `actions` y `notify_action` se puede ajustar desde el editor
 | `catalog_script` | ID de entidad | — | `script.*` que guarda una entrada del catálogo (campos `title_id`, `name`; un nombre vacío la borra). |
 | `language` | texto | Idioma de Home Assistant, si no `en` | `en`, `es` o `pt-BR`. |
 | `compact` | booleano | `false` | Oculta las métricas y la barra de herramientas. |
+| `game_icon_url` | texto | — | Ruta o URL con `{title_id}` (16 dígitos hexadecimales en mayúsculas), p. ej. `/local/switch_icons/{title_id}.jpg`. Se dibuja el icono del juego en curso en la pantalla; si el archivo no existe (404), la pantalla queda como siempre. |
 | `image` | texto | `switch-default` | `switch-default` (el dibujo), una ruta `/local/...` o una URL absoluta que sustituye el dibujo. |
 | `stats` | lista | voltaje, temperatura, salud, telemetría | Hasta 4 elementos: `entity`, `subtitle` (texto, o `stat.voltage`, `stat.temperature`, `stat.health`, `stat.telemetry`…, traducidos), y opcionalmente `unit`, `multiply`, `precision`, `suffix`. Las métricas no disponibles se ocultan. Solo YAML. |
 | `actions` | lista | ninguna | Botones de la barra: `service` (`dominio.servicio`), y opcionalmente `service_data`, `target`, `icon` (predeterminado `mdi:flash`), `name` o `name_key`. Solo YAML. |
@@ -252,6 +254,10 @@ Guarda todos los nombres de juegos en Home Assistant en lugar de `titles.txt` en
 3. Apunta la tarjeta a ellos con `entities.current_game`, `catalog_entity` y `catalog_script` (ver el [ejemplo](#ejemplos)).
 
 Cuando la consola informa un título solo por su ID, la tarjeta muestra «Mantén presionado para nombrar este juego». Mantén presionada la línea del juego (también sirven el clic derecho o Intro) para abrir el editor, escribe el nombre y pulsa **Guardar**. El mismo editor corrige o borra un nombre guardado, y **Catálogo** lista todas las entradas para que cualquiera se pueda editar, no solo la del juego actual. Un nombre del catálogo también tiene prioridad sobre el que la consola ya conoce. Sin estas dos opciones la tarjeta es de solo lectura.
+
+### Iconos de los juegos
+
+Pon una imagen cuadrada por título en `/config/www/switch_icons/` con su ID de título como nombre (`05D9D711F4910000.jpg`; 256 x 256 como el menú HOME) y configura `game_icon_url: /local/switch_icons/{title_id}.jpg`. En un forwarder de sphaira el ID de título sale de la ruta del NRO, así que el mismo icono sigue sirviendo si se vuelve a crear el forwarder para esa ruta. Un NRO homebrew ya trae un icono JPEG de 256 x 256 en su sección ASET, que sirve como punto de partida. Los títulos sin archivo dejan la pantalla como siempre; la tarjeta no vuelve a pedir un icono que falta hasta recargar la página.
 
 ---
 

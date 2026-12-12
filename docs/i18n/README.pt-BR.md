@@ -43,6 +43,7 @@ Port do [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-switch-
 - **Console em proporções reais:** o console é desenhado como SVG em escala real (modelo original, modelo OLED e Lite).
 - **33 temas de cor:** `theme` escolhe uma edição oficial; `colors` substitui os Joy-Con `left` e `right`, o `body` e os `buttons` do Lite pelas suas próprias cores hexadecimais.
 - **Editor visual:** o próprio formulário do Home Assistant (`ha-form`) edita todas as opções, exceto `stats`, `actions` e `notify_action`, que continuam no modo YAML.
+- **Ícone do jogo na tela:** `game_icon_url` desenha o ícone do jogo em execução na tela do console, como o bloco do menu HOME; jogos sem ícone mantêm a tela normal.
 - **Catálogo de jogos no Home Assistant:** mantenha pressionado o jogo atual para nomear um homebrew, um port ou um título desconhecido, ou para corrigir um nome, sem retirar o cartão SD. Os nomes oficiais vêm da lista incluída no Switch HA Native e são consultados por [`examples/game_catalog.yaml`](../../examples/game_catalog.yaml).
 - **IDs de entidade explícitos:** funciona com IDs de entidade que têm um sufixo como `_2` após uma limpeza da descoberta MQTT.
 - **Métricas padrão:** tensão, temperatura e saúde da bateria, e pulso de telemetria.
@@ -92,6 +93,7 @@ Tudo, exceto `stats`, `actions` e `notify_action`, pode ser ajustado no editor v
 | `catalog_script` | ID de entidade | — | `script.*` que salva uma entrada do catálogo (campos `title_id`, `name`; um nome vazio a exclui). |
 | `language` | texto | Idioma do Home Assistant, senão `en` | `en`, `es` ou `pt-BR`. |
 | `compact` | booleano | `false` | Oculta as métricas e a barra de ferramentas. |
+| `game_icon_url` | texto | — | Caminho ou URL com `{title_id}` (16 dígitos hexadecimais em maiúsculas), ex. `/local/switch_icons/{title_id}.jpg`. O ícone do jogo em execução é desenhado na tela; se o arquivo não existir (404), a tela fica normal. |
 | `image` | texto | `switch-default` | `switch-default` (o desenho), um caminho `/local/...` ou uma URL absoluta que substitui o desenho. |
 | `stats` | lista | tensão, temperatura, saúde, telemetria | Até 4 itens: `entity`, `subtitle` (texto, ou `stat.voltage`, `stat.temperature`, `stat.health`, `stat.telemetry`…, traduzidos) e, opcionalmente, `unit`, `multiply`, `precision`, `suffix`. Métricas indisponíveis são ocultadas. Somente YAML. |
 | `actions` | lista | nenhuma | Botões da barra: `service` (`domínio.serviço`) e, opcionalmente, `service_data`, `target`, `icon` (padrão `mdi:flash`), `name` ou `name_key`. Somente YAML. |
@@ -252,6 +254,10 @@ Guarde todos os nomes de jogos no Home Assistant em vez de `titles.txt` no cart�
 3. Aponte o card para eles com `entities.current_game`, `catalog_entity` e `catalog_script` (veja o [exemplo](#exemplos)).
 
 Quando o console informa um título apenas pelo ID, o card mostra "Mantenha pressionado para nomear este jogo". Mantenha pressionada a linha do jogo (clique direito ou Enter também funcionam) para abrir o editor, digite o nome e toque em **Salvar**. O mesmo editor corrige ou exclui um nome salvo, e **Catálogo** lista todas as entradas para que qualquer uma possa ser editada, não só a do jogo atual. Um nome do catálogo também tem prioridade sobre um nome que o console já conhece. Sem essas duas opções, o card é somente leitura.
+
+### Ícones dos jogos
+
+Coloque uma imagem quadrada por título em `/config/www/switch_icons/` com o Title ID como nome (`05D9D711F4910000.jpg`; 256 x 256 como o menu HOME) e configure `game_icon_url: /local/switch_icons/{title_id}.jpg`. Em um forwarder do sphaira o Title ID vem do caminho do NRO, então o mesmo ícone continua valendo se o forwarder for recriado para esse caminho. Um NRO homebrew já traz um ícone JPEG de 256 x 256 na seção ASET, um bom ponto de partida. Títulos sem arquivo mantêm a tela normal; o card não volta a pedir um ícone ausente até recarregar a página.
 
 ---
 

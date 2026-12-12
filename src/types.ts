@@ -45,6 +45,12 @@ export interface NintendoSwitchCardConfig {
   theme?: string;
   /** Per-colour overrides (hex) applied on top of the theme. */
   colors?: { left?: string; right?: string; body?: string; buttons?: string };
+  /**
+   * Icon of the running game drawn on the console screen: a path or URL with
+   * `{title_id}` (16 upper-case hex digits), e.g. `/local/switch_icons/{title_id}.jpg`.
+   * Games without an icon (404) keep the plain screen.
+   */
+  game_icon_url?: string;
 }
 
 export type ResolvedEntities = Record<EntityKey, string>;

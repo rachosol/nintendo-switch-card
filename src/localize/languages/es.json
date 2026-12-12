@@ -61,6 +61,7 @@
     "catalog_entity": "Sensor del catálogo",
     "catalog_script": "Guion para guardar",
     "entities": "Entidades personalizadas",
+    "game_icon_url": "URL del icono del juego con {title_id} (opcional)",
     "language": "Idioma",
     "language_auto": "Idioma de Home Assistant",
     "compact": "Compacta (sin métricas ni barra)",

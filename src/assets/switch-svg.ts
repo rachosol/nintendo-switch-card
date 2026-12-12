@@ -297,7 +297,7 @@ function joyConDecorations(theme: ConsoleTheme): SVGTemplateResult[] {
   return out;
 }
 
-function renderJoyConModel(theme: ConsoleTheme): SVGTemplateResult {
+function renderJoyConModel(theme: ConsoleTheme, screen?: ScreenImage): SVGTemplateResult {
   const strokeL = shade(base(theme.left), -0.22);
   const strokeR = shade(base(theme.right), -0.22);
   const accentL = luminance(base(theme.left)) > 0.6 ? "#9aa2a6" : shade(base(theme.left), -0.55);
@@ -320,6 +320,7 @@ function renderJoyConModel(theme: ConsoleTheme): SVGTemplateResult {
   <rect class="body" x=${tablet.x - 4} y=${TOP} width=${tablet.w + 8} height=${H} rx="8" fill="url(#nscBody)"/>
   <rect x=${cx - panel.w / 2 - ring} y=${cy - panel.h / 2 - ring} width=${panel.w + ring * 2} height=${panel.h + ring * 2} rx="4" fill="#040404"/>
   <rect x=${cx - panel.w / 2} y=${cy - panel.h / 2} width=${panel.w} height=${panel.h} rx="2" fill="#0c0c0c"/>
+  ${screenLayer({ x: cx - panel.w / 2, y: cy - panel.h / 2, w: panel.w, h: panel.h }, screen)}
   <!-- Joy-Con L -->
   <path class="joycon-left" d=${JC_L} fill="url(#nscPaintL)" stroke=${strokeL} stroke-width="1.5"/>
   <path d=${JC_L} fill="url(#nscShadeL)"/>
@@ -349,7 +350,7 @@ function renderJoyConModel(theme: ConsoleTheme): SVGTemplateResult {
 </svg>`;
 }
 
-function renderLite(theme: ConsoleTheme): SVGTemplateResult {
+function renderLite(theme: ConsoleTheme, screen?: ScreenImage): SVGTemplateResult {
   const btnL = theme.buttons_left ?? theme.buttons;
   const btnR = theme.buttons_right ?? theme.buttons;
   const btn = theme.buttons;
@@ -373,6 +374,7 @@ function renderLite(theme: ConsoleTheme): SVGTemplateResult {
   <rect x=${x0} y=${y0} width=${w} height=${h} rx="52" fill="url(#nscShadeV)"/>
   <rect x="130" y=${cy - 102} width="340" height="204" rx="10" fill="#060606"/>
   <rect x=${300 - 152.5} y=${cy - 85.5} width="305" height="171" rx="2" fill="#0c0c0c"/>
+  ${screenLayer({ x: 300 - 152.5, y: cy - 85.5, w: 305, h: 171 }, screen)}
   <!-- Left controls -->
   <rect x="104" y="30" width="14" height="4" rx="2" fill=${shade(btn, -0.3)}/>
   <circle cx="85" cy="72" r="21" fill=${shade(btnL, -0.2)}/>
@@ -394,9 +396,41 @@ function renderLite(theme: ConsoleTheme): SVGTemplateResult {
 </svg>`;
 }
 
-/** Renders the handheld for a theme (preset plus overrides). */
-export function renderHandheld(theme: ConsoleTheme = THEMES[DEFAULT_THEME]): SVGTemplateResult {
-  return theme.model === "lite" ? renderLite(theme) : renderJoyConModel(theme);
+/** Picture shown on the console screen (the running game's icon). */
+export interface ScreenImage {
+  href: string;
+  /** Called when the picture cannot be loaded (e.g. a game without an icon). */
+  onError?: () => void;
+}
+
+/**
+ * Draws a picture inside the screen rectangle: a dimmed, blurred copy fills the
+ * 16:9 panel and the square icon sits in the middle with rounded corners, like
+ * the HOME menu tile.
+ */
+function screenLayer(r: { x: number; y: number; w: number; h: number }, img?: ScreenImage): SVGTemplateResult {
+  if (!img) return svg``;
+  const s = Math.round(r.h * 0.8);
+  const ix = r.x + (r.w - s) / 2;
+  const iy = r.y + (r.h - s) / 2;
+  const onError = () => img.onError?.();
+  return svg`
+  <defs>
+    <clipPath id="nscScreenClip"><rect x=${r.x} y=${r.y} width=${r.w} height=${r.h} rx="2"/></clipPath>
+    <clipPath id="nscIconClip"><rect x=${ix} y=${iy} width=${s} height=${s} rx=${s * 0.06}/></clipPath>
+    <filter id="nscScreenBlur" x="0" y="0" width="1" height="1"><feGaussianBlur stdDeviation="10"/></filter>
+  </defs>
+  <g class="screen-game" clip-path="url(#nscScreenClip)">
+    <image href=${img.href} x=${r.x - 20} y=${r.y - 20} width=${r.w + 40} height=${r.h + 40}
+      preserveAspectRatio="xMidYMid slice" filter="url(#nscScreenBlur)" opacity="0.45" @error=${onError}/>
+    <image class="game-icon" href=${img.href} x=${ix} y=${iy} width=${s} height=${s}
+      preserveAspectRatio="xMidYMid meet" clip-path="url(#nscIconClip)" @error=${onError}/>
+  </g>`;
+}
+
+/** Renders the handheld for a theme (preset plus overrides), optionally with a picture on the screen. */
+export function renderHandheld(theme: ConsoleTheme = THEMES[DEFAULT_THEME], screen?: ScreenImage): SVGTemplateResult {
+  return theme.model === "lite" ? renderLite(theme, screen) : renderJoyConModel(theme, screen);
 }
 
 /** Default artwork (white OLED), kept for backwards compatibility. */

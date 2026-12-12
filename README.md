@@ -43,6 +43,7 @@ A port of [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-switc
 - **Console at real proportions:** the console is drawn as an SVG at real scale (original model, OLED model and Lite).
 - **33 colour themes:** `theme` picks an official edition; `colors` overrides the `left` and `right` Joy-Con, the `body` and the Lite `buttons` with your own hex colours.
 - **Visual editor:** Home Assistant's own form (`ha-form`) edits every option except `stats`, `actions` and `notify_action`, which stay in YAML mode.
+- **Game icon on the screen:** `game_icon_url` draws the running game's icon on the console screen, like the HOME menu tile; games without an icon keep the plain screen.
 - **Game catalog in Home Assistant:** press and hold the current game to name a homebrew, port or unknown title, or to correct a name, without removing the SD card. Official names come from the list shipped with Switch HA Native, looked up by [`examples/game_catalog.yaml`](examples/game_catalog.yaml).
 - **Entity overrides:** works with entity IDs that carry a suffix such as `_2` after an MQTT discovery cleanup.
 - **Default stats:** battery voltage, battery temperature, battery health and telemetry heartbeat.
@@ -92,6 +93,7 @@ Everything except `stats`, `actions` and `notify_action` can be set from the vis
 | `catalog_script` | entity ID | — | `script.*` that saves a catalog entry (fields `title_id`, `name`; an empty name deletes). |
 | `language` | string | Home Assistant language, else `en` | `en`, `es` or `pt-BR`. |
 | `compact` | boolean | `false` | Hides the stats and the toolbar. |
+| `game_icon_url` | string | — | Path or URL with `{title_id}` (16 upper-case hex digits), e.g. `/local/switch_icons/{title_id}.jpg`. The icon of the running game is drawn on the screen; a missing file (404) keeps the plain screen. |
 | `image` | string | `switch-default` | `switch-default` (the drawing), a `/local/...` path or an absolute URL that replaces the drawing. |
 | `stats` | list | voltage, temperature, health, telemetry | Up to 4 items: `entity`, `subtitle` (text, or `stat.voltage`, `stat.temperature`, `stat.health`, `stat.telemetry`…, translated), optional `unit`, `multiply`, `precision`, `suffix`. Unavailable stats are hidden. YAML only. |
 | `actions` | list | none | Toolbar buttons: `service` (`domain.service`), optional `service_data`, `target`, `icon` (default `mdi:flash`), `name` or `name_key`. YAML only. |
@@ -252,6 +254,10 @@ Keep every game name in Home Assistant instead of `titles.txt` on the SD card. H
 3. Point the card at them with `entities.current_game`, `catalog_entity` and `catalog_script` (see the [example](#examples)).
 
 When the console reports a title only by its ID, the card shows "Press and hold to name this game". Press and hold the game line (right click or Enter also work) to open the editor, type the name and **Save**. The same editor corrects or deletes a saved name, and **Catalog** lists every entry so any of them can be edited, not only the current game. A catalog name also overrides a name the console already knows. Without these two options the card is read-only.
+
+### Game icons
+
+Put one square image per title in `/config/www/switch_icons/` named after its title ID (`05D9D711F4910000.jpg`; 256 x 256 like the HOME menu) and set `game_icon_url: /local/switch_icons/{title_id}.jpg`. For a sphaira forwarder the title ID derives from the NRO path, so the same icon file keeps working when the forwarder is re-created for that path. A homebrew NRO already carries a 256 x 256 JPEG icon in its ASET section, which is a good starting point. Titles without a file just keep the plain screen; the card does not request a missing icon again until the page reloads.
 
 ---
 

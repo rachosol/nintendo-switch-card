@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import "../src/nintendo-switch-card";
 import { CARD_NAME } from "../src/const";
 import { mockHass, type MockHassOpts } from "./fixtures/hass";
@@ -74,5 +74,62 @@ describe("hero theme", () => {
         colors: { stripes: "#ffffff" } as unknown as NintendoSwitchCardConfig["colors"],
       })
     ).toThrow(/colors\.stripes/);
+  });
+});
+
+describe("hero game icon", () => {
+  const icon = "/local/switch_icons/{title_id}.jpg";
+  const running = { game_running: "on", current_game_id: "05d9d711f4910000" };
+
+  it("draws the running game's icon on the screen", async () => {
+    const c = await mountCard({ entity: "ns", game_icon_url: icon }, running);
+    const img = c.shadowRoot?.querySelector(".hero svg .screen-game image.game-icon");
+    expect(img?.getAttribute("href")).toBe("/local/switch_icons/05D9D711F4910000.jpg");
+    c.remove();
+  });
+
+  it("works on the Lite drawing too", async () => {
+    const c = await mountCard({ entity: "ns", game_icon_url: icon, theme: "lite_turquoise" }, running);
+    expect(c.shadowRoot?.querySelector(".hero svg .screen-game image.game-icon")).not.toBeNull();
+    c.remove();
+  });
+
+  it("keeps the plain screen without the option, without a game or without a title ID", async () => {
+    for (const [cfg, opts] of [
+      [{}, running],
+      [{ game_icon_url: icon }, { ...running, game_running: "off" }],
+      [{ game_icon_url: icon }, { game_running: "on", current_game_id: "0" }],
+    ] as const) {
+      const c = await mountCard({ entity: "ns", ...cfg }, opts);
+      expect(c.shadowRoot?.querySelector(".hero svg .screen-game")).toBeNull();
+      c.remove();
+    }
+  });
+
+  it("retries a failed icon at once with a cache-busting query, then every minute", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const c = await mountCard({ entity: "ns", game_icon_url: icon }, running);
+      const img = () => c.shadowRoot?.querySelector(".hero svg image.game-icon");
+      const fail = async () => { img()?.dispatchEvent(new Event("error")); await c.updateComplete; };
+      await fail();
+      expect(img()?.getAttribute("href")).toMatch(/^\/local\/switch_icons\/05D9D711F4910000\.jpg\?retry=\d+$/);
+      await fail();
+      expect(c.shadowRoot?.querySelector(".hero svg .screen-game")).toBeNull();
+      vi.setSystemTime(Date.now() + 61_000);
+      c.hass = mockHass(running);
+      await c.updateComplete;
+      expect(img()?.getAttribute("href")).toMatch(/\?retry=\d+$/);
+      c.remove();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("rejects a game_icon_url without {title_id}", () => {
+    const c = document.createElement(CARD_NAME) as CardEl;
+    expect(() =>
+      c.setConfig({ type: `custom:${CARD_NAME}`, entity: "ns", game_icon_url: "/local/x.jpg" } as NintendoSwitchCardConfig)
+    ).toThrow(/game_icon_url/);
   });
 });

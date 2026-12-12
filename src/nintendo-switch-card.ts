@@ -45,6 +45,15 @@ export class NintendoSwitchCard extends LitElement {
   @state() private _editing?: { titleId: string; name: string };
   @state() private _showList = false;
   @state() private _status?: "saved" | "error";
+  /**
+   * Icon URLs that failed to load: time of the last failure and number of failures.
+   * Home Assistant answers a missing `/local/` file with a 404 the browser may keep
+   * for a month (`Cache-Control: max-age=2678400`), so retries add a `retry=` query
+   * the browser has not cached: once right away, then every ICON_RETRY_MS. An icon
+   * that Home Assistant downloads after the game starts then appears on its own.
+   */
+  @state() private _missingIcons = new Map<string, { at: number; count: number }>();
+  static readonly ICON_RETRY_MS = 60_000;
   private _pressTimer?: ReturnType<typeof setTimeout>;
   private _pressFired = false;
   /** Long-press threshold, in milliseconds. */
@@ -88,6 +97,12 @@ export class NintendoSwitchCard extends LitElement {
         if (!["left", "right", "body", "buttons"].includes(k) || !isHexColor(v)) {
           throw new Error(`invalid_config: colors.${k} must be a hex colour such as #ff3c28 (keys: left, right, body, buttons)`);
         }
+      }
+    }
+    if (config.game_icon_url !== undefined) {
+      const u = config.game_icon_url;
+      if (typeof u !== "string" || !u.includes("{title_id}")) {
+        throw new Error("invalid_config: game_icon_url must be a path or URL containing {title_id}, e.g. `/local/switch_icons/{title_id}.jpg`");
       }
     }
     if (config.image && config.image !== "switch-default") {
@@ -154,14 +169,37 @@ export class NintendoSwitchCard extends LitElement {
     `;
   }
 
-  private _renderHero(unavailable: boolean): TemplateResult {
+  /** URL of the running game's icon, or undefined (no template, no game, or known to be missing). */
+  private _gameIconUrl(ents: ResolvedEntities, unavailable: boolean): string | undefined {
+    const template = this._config?.game_icon_url;
+    if (!template || unavailable || this._stateOf(ents.game_running) !== "on") return undefined;
+    const { titleId } = this._gameInfo(ents);
+    if (!titleId) return undefined;
+    const url = template.split("{title_id}").join(titleId);
+    const failed = this._missingIcons.get(url);
+    if (!failed) return url;
+    if (failed.count > 1 && Date.now() - failed.at < NintendoSwitchCard.ICON_RETRY_MS) return undefined;
+    return `${url}${url.includes("?") ? "&" : "?"}retry=${failed.at}`;
+  }
+
+  private _iconFailed(href: string): void {
+    const url = href.replace(/[?&]retry=\d+$/, "");
+    const count = (this._missingIcons.get(url)?.count ?? 0) + 1;
+    this._missingIcons = new Map(this._missingIcons).set(url, { at: Date.now(), count });
+  }
+
+  private _renderHero(ents: ResolvedEntities, unavailable: boolean): TemplateResult {
     const image = this._config!.image;
     const useImg = image && image !== "switch-default";
+    const icon = useImg ? undefined : this._gameIconUrl(ents, unavailable);
+    const screen = icon
+      ? { href: icon, onError: () => this._iconFailed(icon) }
+      : undefined;
     return html`
       <div class="hero ${unavailable ? "unavailable" : ""}">
         ${useImg
           ? html`<img src=${image!} alt="Nintendo Switch" />`
-          : renderHandheld(resolveTheme(this._config!.theme, this._config!.colors))}
+          : renderHandheld(resolveTheme(this._config!.theme, this._config!.colors), screen)}
       </div>
     `;
   }
@@ -444,7 +482,7 @@ export class NintendoSwitchCard extends LitElement {
     return html`
       <ha-card class=${compact} role="article" aria-label=${this._config.name ?? "Nintendo Switch"}>
         ${this._renderHeader(ents)}
-        ${this._renderHero(unavailable)}
+        ${this._renderHero(ents, unavailable)}
         ${this._renderName()}
         ${this._renderStateLine(ents, unavailable)}
         ${this._renderCatalogEditor()}

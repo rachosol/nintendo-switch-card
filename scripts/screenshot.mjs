@@ -1,5 +1,5 @@
 // Renders README screenshots with headless Chrome and a mock Home Assistant:
-//   assets/card.png    the card (dark theme, Hyrule Warriors, charger off)
+//   assets/card.png    the card (dark theme, Hyrule Warriors, charger off, placeholder game icon)
 //   assets/themes.png  every console colour preset
 // Usage: npm run build && npm run screenshot   (CHROME=/path/to/chrome to override)
 import { execFileSync } from "node:child_process";
@@ -29,6 +29,14 @@ for (const n of iconNames) {
 }
 
 const P = "nintendo_switch";
+// Neutral placeholder for the game icon (no game art in the repository).
+const GAME_ICON =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" data-id="{title_id}">' +
+      '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0ab9e6"/><stop offset="1" stop-color="#5b2bd6"/></linearGradient></defs>' +
+      '<rect width="256" height="256" fill="url(#g)"/><path d="M100 76 L188 128 L100 180 Z" fill="#fff" opacity="0.92"/></svg>'
+  ).replace("%7Btitle_id%7D", "{title_id}");
 const states = {
   [`sensor.${P}_battery_level`]: "79",
   [`sensor.${P}_battery_voltage`]: "3920",
@@ -73,7 +81,7 @@ const card=(cfg)=>{const c=document.createElement("nintendo-switch-card");c.setC
 (async()=>{
   const mode=document.body.dataset.mode;
   const rootEl=document.getElementById("root");
-  if(mode==="card"){const c=card({power_switch:"switch.charger"});rootEl.appendChild(c);await c.updateComplete;}
+  if(mode==="card"){const c=card({power_switch:"switch.charger",game_icon_url:${JSON.stringify(GAME_ICON)}});rootEl.appendChild(c);await c.updateComplete;}
   else{
     const grid=document.createElement("div");grid.className="grid";rootEl.appendChild(grid);
     let i=0;

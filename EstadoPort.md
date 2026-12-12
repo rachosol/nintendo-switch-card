@@ -237,3 +237,14 @@ now drawn at real scale (1 mm = 2.5 units, viewBox 600 x 264): Switch with
 Joy-Con 239 x 102 mm, Joy-Con 35.9 mm wide, 6.2" panel (137 x 77 mm), OLED 7"
 panel (155 x 87 mm), Lite 208 x 91.1 mm with a 5.5" panel. Sticks, buttons and
 decorations were re-placed at that scale. Screenshots regenerated; 123/123 tests.
+
+## v0.1.16 - Game icon on the screen (2026-12-12)
+
+New option `game_icon_url` (path or URL with `{title_id}`). While a game runs,
+the card draws its icon on the console screen: a blurred, dimmed copy fills the
+16:9 panel and the square icon sits in the middle with rounded corners (all
+three models). A failed load (404, e.g. an official game without an icon) is
+remembered and the plain screen stays. Editor field and strings in en/es/pt-BR;
+README section "Game icons" in the three languages. The README screenshot uses a
+neutral placeholder icon (no game art in the repository). Tests: 128/128.
+

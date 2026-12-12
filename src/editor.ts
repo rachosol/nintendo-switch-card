@@ -14,7 +14,7 @@ type Schema = Record<string, unknown>;
 const COLOR_KEYS = ["left", "right", "body", "buttons"] as const;
 const TOP_LEVEL = [
   "entity", "name", "theme", "power_switch", "catalog_entity", "catalog_script",
-  "language", "compact", "image",
+  "game_icon_url", "language", "compact", "image",
 ] as const;
 const LANGUAGES = ["en", "es", "pt-BR"];
 
@@ -42,6 +42,7 @@ export function buildSchema(lang: string): Schema[] {
       schema: COLOR_KEYS.map((k) => ({ name: k, selector: { text: { type: "color" } } })),
     },
     { name: "power_switch", selector: { entity: { domain: ["switch", "input_boolean", "light"] } } },
+    { name: "game_icon_url", selector: { text: {} } },
     {
       type: "expandable",
       name: "",
