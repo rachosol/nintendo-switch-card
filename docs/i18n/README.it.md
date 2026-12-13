@@ -93,6 +93,7 @@ Tutto tranne `stats`, `actions` e `notify_action` si può impostare dall'editor 
 | `type` | stringa | — | `custom:nintendo-switch-card` |
 | `mode` | stringa | automatico | `telemetry` (homebrew) o `stock` (firmware originale). Automatico: `stock` quando `entities.screen_time_used` è impostato e non c'è `battery_level`. `auto`: segue `firmware_entity`. |
 | `time_format` | stringa | profilo utente | Firmware originale: orologio a `"12"` o `"24"` ore per l'ora dell'ultima sincronizzazione. |
+| `charging_threshold` | numero | `2` | Firmware originale: potenza della presa (W) da cui la console risulta in carica, se manca `is_charging`. |
 | `firmware_entity` | ID entità | — | Con `mode: auto`: entità il cui stato è `stock` o `cfw`. Vedi [Rilevamento automatico del firmware](#rilevamento-automatico-del-firmware). |
 | `stock_entities` | mappa | — | Con `mode: auto`: entità della vista originale, usate mentre il firmware è quello originale. |
 | `case` | stringa o mappa | — | Custodia disegnata sulla console (vedi [Custodie](#custodie)). |
@@ -265,6 +266,7 @@ catalog_script: script.nintendo_switch_catalog_save
 Una console con il firmware originale (senza homebrew) non ha telemetria della batteria né dei giochi. La card può comunque mostrare ciò che riporta il servizio di controllo parentale di Nintendo, tramite l'integrazione ufficiale di Home Assistant [Nintendo Switch parental controls](https://www.home-assistant.io/integrations/nintendo_parental_controls) e [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras) (gioco attuale, utente attivo, giochi di oggi). Funziona con una Switch 2 e con una Switch 1 con firmware originale.
 
 - **Intestazione:** ora dell'ultima sincronizzazione con Nintendo, l'utente attivo con il suo avatar e il pulsante Caricatore.
+- **Carica:** `Charging` / `Not charging` sopra l’ora di sincronizzazione. Viene da `is_charging` se impostato, altrimenti dalla presa: in carica finché `plug_power` raggiunge `charging_threshold` watt e il `power_switch` è acceso.
 - **Schermo:** l'immagine del gioco in corso (l'immagine di Nintendo, o la tua icona tramite `game_icon_url`).
 - **Riga del tempo di gioco:** usato oggi, rimanente, limite giornaliero e potenza della presa (`plug_power`, per esempio la presa smart del dock).
 - **Giocati oggi:** l'immagine e i minuti di ogni gioco giocato oggi.

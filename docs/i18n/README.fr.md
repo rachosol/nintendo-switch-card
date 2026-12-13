@@ -93,6 +93,7 @@ Tout sauf `stats`, `actions` et `notify_action` peut être réglé depuis l'édi
 | `type` | chaîne | — | `custom:nintendo-switch-card` |
 | `mode` | chaîne | automatique | `telemetry` (homebrew) ou `stock` (firmware d'origine). Automatique : `stock` lorsque `entities.screen_time_used` est défini et qu'il n'y a pas de `battery_level`. `auto` : suit `firmware_entity`. |
 | `time_format` | chaîne | profil de l'utilisateur | Firmware d'origine : horloge sur `"12"` ou `"24"` heures pour l'heure de la dernière synchronisation. |
+| `charging_threshold` | nombre | `2` | Firmware d’origine : puissance de la prise (W) à partir de laquelle la console est en charge, sans `is_charging`. |
 | `firmware_entity` | ID d’entité | — | Avec `mode: auto` : entité dont l’état est `stock` ou `cfw`. Voir [Détection automatique du firmware](#détection-automatique-du-firmware). |
 | `stock_entities` | table | — | Avec `mode: auto` : entités de la vue d’origine, utilisées tant que le firmware est celui d’origine. |
 | `case` | chaîne ou table | — | Coque dessinée sur la console (voir [Coques](#coques)). |
@@ -265,6 +266,7 @@ catalog_script: script.nintendo_switch_catalog_save
 Une console sous son firmware d'origine (sans homebrew) n'a pas de télémétrie de batterie ni de jeu. La carte peut tout de même afficher ce que remonte le service de contrôle parental de Nintendo, grâce à l'intégration officielle de Home Assistant [Nintendo Switch parental controls](https://www.home-assistant.io/integrations/nintendo_parental_controls) et à [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras) (jeu en cours, utilisateur actif, jeux du jour). Cela fonctionne pour une Switch 2 et pour une Switch 1 sous firmware d'origine.
 
 - **En-tête :** heure de la dernière synchronisation avec Nintendo, l'utilisateur actif avec son avatar et le bouton Chargeur.
+- **Charge :** `Charging` / `Not charging` au-dessus de l’heure de synchronisation. Vient de `is_charging` s’il est défini, sinon de la prise : en charge tant que `plug_power` atteint `charging_threshold` watts et que le `power_switch` est allumé.
 - **Écran :** l'image du jeu en cours (l'image de Nintendo, ou votre propre icône via `game_icon_url`).
 - **Ligne du temps d'écran :** utilisé aujourd'hui, restant, limite quotidienne et puissance de la prise (`plug_power`, par exemple la prise connectée du dock).
 - **Joué aujourd'hui :** l'image et les minutes de chaque jeu joué aujourd'hui.

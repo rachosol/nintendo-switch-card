@@ -163,7 +163,14 @@ function shoot(name, mode, width) {
   if (!h) throw new Error(`${name}: could not measure the page`);
   const out = join(root, "assets", `${name}.png`);
   execFileSync(chrome, [...common, "--virtual-time-budget=4000", "--force-device-scale-factor=2",
-    `--window-size=${width + 32},${h}`, `--screenshot=${out}`, url], { stdio: "ignore" });
+    `--window-size=${width + 32},${h + 120}`, `--screenshot=${out}`, url], { stdio: "ignore" });
+  // Headless Chrome leaves the last ~40 px unpainted at the measured height:
+  // shoot taller, then trim the empty band (skipped without Python + Pillow).
+  try {
+    execFileSync("python", [join(root, "scripts", "crop.py"), out], { stdio: "ignore" });
+  } catch {
+    /* keep the untrimmed picture */
+  }
   console.log(`${out} (${width + 32}x${h} @2x)`);
 }
 shoot("card", "card", 448);

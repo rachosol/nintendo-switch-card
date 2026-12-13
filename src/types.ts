@@ -39,6 +39,8 @@ export interface NintendoSwitchCardConfig {
    * anything else the telemetry view (configure the entities of both).
    */
   mode?: "telemetry" | "stock" | "auto";
+  /** Stock firmware: plug power (W) from which the console counts as charging. Default 2. */
+  charging_threshold?: number;
   /** With `mode: auto`: an entity whose state is `stock` or `cfw` (custom firmware). */
   firmware_entity?: string;
   /** With `mode: auto`: entities of the stock view; they replace `entities` while the firmware is stock. */

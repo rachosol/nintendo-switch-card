@@ -93,6 +93,7 @@ Everything except `stats`, `actions` and `notify_action` can be set from the vis
 | `type` | string | — | `custom:nintendo-switch-card` |
 | `mode` | string | automatic | `telemetry` (homebrew) or `stock` (stock firmware). Automatic: `stock` when `entities.screen_time_used` is set and there is no `battery_level`. `auto`: follows `firmware_entity`. |
 | `time_format` | string | user profile | Stock firmware: `"12"` or `"24"` hour clock for the last-sync time. |
+| `charging_threshold` | number | `2` | Stock firmware: plug power (W) from which the console counts as charging, when there is no `is_charging`. |
 | `firmware_entity` | entity ID | — | With `mode: auto`: an entity whose state is `stock` or `cfw`. See [Automatic firmware detection](#automatic-firmware-detection). |
 | `stock_entities` | map | — | With `mode: auto`: entities of the stock view, used while the firmware is stock. |
 | `case` | string or map | — | Case drawn over the console (see [Cases](#cases)). |
@@ -265,6 +266,7 @@ catalog_script: script.nintendo_switch_catalog_save
 A console on its original firmware (no homebrew) has no battery or game telemetry. The card can still show what Nintendo's parental controls service reports, through Home Assistant's official [Nintendo Switch parental controls](https://www.home-assistant.io/integrations/nintendo_parental_controls) integration and [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras) (current game, active user, games today). It works for a Switch 2 and for a Switch 1 that runs stock firmware.
 
 - **Header:** time of the last sync with Nintendo, the active user with their avatar, and the Charger button.
+- **Charge:** `Charging` / `Not charging` above the sync time. It comes from `is_charging` if set, otherwise from the plug: charging while `plug_power` is at least `charging_threshold` watts and the `power_switch` is on.
 - **Screen:** the picture of the game being played (Nintendo's picture, or your own icon through `game_icon_url`).
 - **Screen time row:** used today, remaining, daily limit and plug power (`plug_power`, for example the smart plug of the dock).
 - **Played today:** the picture and minutes of each game played today.

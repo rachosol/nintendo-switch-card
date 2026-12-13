@@ -27,6 +27,9 @@ export const cardStyles = css`
     opacity: 0.75;
   }
   .header-item.power-slot { justify-self: end; }
+  .header-stack { display: flex; flex-direction: column; gap: 2px; }
+  .header-stack .sync { font-size: 12px; opacity: 0.85; }
+  .header-item.charge.charging ha-icon { color: #00a854; opacity: 1; }
   .header-item.telemetry { justify-self: center; }
   .header-item.telemetry.offline { opacity: 0.45; }
   .charging-pulse .stat-value {

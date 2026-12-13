@@ -444,17 +444,22 @@ function renderLite(theme: ConsoleTheme, screen?: ScreenImage, kase?: ResolvedCa
 }
 
 /* Switch 2 at 2.2 units per mm: 272 x 116 mm with Joy-Con 2 (598 x 255),
- * Joy-Con 2 about 31 mm wide, 7.9" screen (175 x 98 mm, 385 x 216). The
+ * Joy-Con 2 about 35 mm wide, 7.9" screen (175 x 98 mm, 385 x 216). The
  * Joy-Con 2 attach with magnets: no rail, a coloured connector on the inner
  * edge and a coloured ring under each stick. */
 function renderSwitch2(theme: ConsoleTheme, screen?: ScreenImage, kase?: ResolvedCase, closed = false): SVGTemplateResult {
-  const W = 68;
+  // Joy-Con 2 about 35 mm wide (owner's photos). The controls sit in the
+  // middle 60 % of the Joy-Con, with a clear margin to the outer edge.
+  const W = 76;
   const R = 36;
   const L = `M ${1 + W} ${TOP} L ${1 + R} ${TOP} Q 1 ${TOP} 1 ${TOP + R} L 1 ${BOTTOM - R} Q 1 ${BOTTOM} ${1 + R} ${BOTTOM} L ${1 + W} ${BOTTOM} Z`;
   const rx0 = 599 - W;
   const Rp = `M ${rx0} ${TOP} L ${rx0} ${BOTTOM} L ${599 - R} ${BOTTOM} Q 599 ${BOTTOM} 599 ${BOTTOM - R} L 599 ${TOP + R} Q 599 ${TOP} ${599 - R} ${TOP} Z`;
-  const lx = 1 + W / 2 - 1;
-  const rx = rx0 + W / 2 + 1;
+  const lx = 1 + W / 2;
+  const rx = rx0 + W / 2;
+  const row1 = 64; // left stick, ABXY
+  const row2 = 134; // D-pad buttons, right stick
+  const d = 16; // distance from the centre of a button cluster to each button
   const accL = theme.accent_left ?? "#3fc1e6";
   const accR = theme.accent_right ?? "#ff6464";
   const strokeL = shade(base(theme.left), -0.35);
@@ -465,25 +470,28 @@ function renderSwitch2(theme: ConsoleTheme, screen?: ScreenImage, kase?: Resolve
   const panel = { w: 385, h: 216 };
   const ring = 5;
   const stick = (x: number, y: number, acc: string) => svg`
-    <circle cx=${x} cy=${y} r="19" fill=${acc}/>
-    <circle cx=${x} cy=${y} r="16" fill="url(#nscStick)"/>
-    <circle cx=${x} cy=${y} r="11" fill="#0a0a0a"/>`;
+    <circle cx=${x} cy=${y} r="17.5" fill=${acc}/>
+    <circle cx=${x} cy=${y} r="14.5" fill="url(#nscStick)"/>
+    <circle cx=${x} cy=${y} r="10" fill="#0a0a0a"/>`;
   const abxy = (x: number, y: number, t: string) => svg`
-    <circle cx=${x} cy=${y} r="8.5" fill="url(#nscBtn)"/>
-    <text x=${x} y=${y + 3.4} font-size="9" fill="#aaa" text-anchor="middle" font-weight="bold">${t}</text>`;
+    <circle cx=${x} cy=${y} r="7.5" fill="url(#nscBtn)"/>
+    <text x=${x} y=${y + 3} font-size="8" fill="#aaa" text-anchor="middle" font-weight="bold">${t}</text>`;
   const triforce = (theme.decorations ?? []).includes("triforce");
   const tri = (x: number, y: number, s: number) => svg`
     <path d="M ${x} ${y - s} L ${x + s / 2} ${y} L ${x - s / 2} ${y} Z"/>`;
+  const capture = { x: lx + 8, y: 170, s: 12 };
+  const home = { x: rx - 9, y: 172 };
+  const cBtn = { x: rx - 9, y: 196 };
   const layout: CaseLayout = {
     x0: 1, x1: 1 + W, top: TOP, bottom: BOTTOM, r: R,
     screen: { x: cx - panel.w / 2, y: cy - panel.h / 2, w: panel.w, h: panel.h },
-    sticks: [{ x: lx, y: 66, r: 19 }, { x: rx, y: 150, r: 19 }],
+    sticks: [{ x: lx, y: row1, r: 17.5 }, { x: rx, y: row2, r: 17.5 }],
     buttons: [
-      { x: lx, y: 128, r: 8 }, { x: lx, y: 172, r: 8 }, { x: lx - 22, y: 150, r: 8 }, { x: lx + 22, y: 150, r: 8 },
-      { x: rx, y: 48, r: 8.5 }, { x: rx + 21, y: 69, r: 8.5 }, { x: rx - 21, y: 69, r: 8.5 }, { x: rx, y: 90, r: 8.5 },
-      { x: rx - 12, y: 204, r: 7.5 }, { x: rx - 12, y: 228, r: 6.5 },
+      { x: lx, y: row2 - d, r: 7.5 }, { x: lx, y: row2 + d, r: 7.5 }, { x: lx - d, y: row2, r: 7.5 }, { x: lx + d, y: row2, r: 7.5 },
+      { x: rx, y: row1 - d, r: 7.5 }, { x: rx + d, y: row1, r: 7.5 }, { x: rx - d, y: row1, r: 7.5 }, { x: rx, y: row1 + d, r: 7.5 },
+      { x: home.x, y: home.y, r: 7 }, { x: cBtn.x, y: cBtn.y, r: 6 },
     ],
-    squares: [{ x: lx + 6, y: 198, w: 13, h: 13 }],
+    squares: [{ x: capture.x - capture.s / 2, y: capture.y - capture.s / 2, w: capture.s, h: capture.s }],
   };
   return svg`
 <svg viewBox=${kase ? CASE_VIEWBOX : VIEWBOX} xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-model="switch2">
@@ -499,29 +507,29 @@ function renderSwitch2(theme: ConsoleTheme, screen?: ScreenImage, kase?: Resolve
   <path class="joycon-left" d=${L} fill="url(#nscPaintL)" stroke=${strokeL} stroke-width="1.5"/>
   <path d=${L} fill="url(#nscShadeL)" opacity="0.6"/>
   <rect class="connector-left" x=${1 + W - 3} y=${TOP + 26} width="3" height=${H - 52} rx="1.5" fill=${accL}/>
-  <rect x=${lx + 6} y="20" width="13" height="3.5" rx="1.75" fill=${mark}/>
-  ${stick(lx, 66, accL)}
-  <circle cx=${lx} cy="128" r="8" fill="url(#nscBtn)"/>
-  <circle cx=${lx} cy="172" r="8" fill="url(#nscBtn)"/>
-  <circle cx=${lx - 22} cy="150" r="8" fill="url(#nscBtn)"/>
-  <circle cx=${lx + 22} cy="150" r="8" fill="url(#nscBtn)"/>
-  <rect x=${lx + 6} y="198" width="13" height="13" rx="3" fill="url(#nscBtn)"/>
+  <rect x=${lx + 8} y="20" width="12" height="3.2" rx="1.6" fill=${mark}/>
+  ${stick(lx, row1, accL)}
+  <circle cx=${lx} cy=${row2 - d} r="7.5" fill="url(#nscBtn)"/>
+  <circle cx=${lx} cy=${row2 + d} r="7.5" fill="url(#nscBtn)"/>
+  <circle cx=${lx - d} cy=${row2} r="7.5" fill="url(#nscBtn)"/>
+  <circle cx=${lx + d} cy=${row2} r="7.5" fill="url(#nscBtn)"/>
+  <rect x=${capture.x - capture.s / 2} y=${capture.y - capture.s / 2} width=${capture.s} height=${capture.s} rx="3" fill="url(#nscBtn)"/>
   ${triforce
-    ? svg`<g class="triforce" fill=${accL}>${tri(lx, 236, 9)}${tri(lx - 4.5, 245, 9)}${tri(lx + 4.5, 245, 9)}</g>`
+    ? svg`<g class="triforce" fill=${accL}>${tri(lx, 206, 10)}${tri(lx - 5, 216, 10)}${tri(lx + 5, 216, 10)}</g>`
     : svg``}
   <!-- Joy-Con 2 R -->
   <path class="joycon-right" d=${Rp} fill="url(#nscPaintR)" stroke=${strokeR} stroke-width="1.5"/>
   <path d=${Rp} fill="url(#nscShadeR)" opacity="0.6"/>
   <rect class="connector-right" x=${rx0} y=${TOP + 26} width="3" height=${H - 52} rx="1.5" fill=${accR}/>
-  <g stroke=${mark} stroke-width="3.2" stroke-linecap="round">
-    <line x1=${rx - 19} y1="22" x2=${rx - 7} y2="22"/><line x1=${rx - 13} y1="16" x2=${rx - 13} y2="28"/>
+  <g stroke=${mark} stroke-width="3" stroke-linecap="round">
+    <line x1=${rx - 20} y1="22" x2=${rx - 9} y2="22"/><line x1=${rx - 14.5} y1="16.5" x2=${rx - 14.5} y2="27.5"/>
   </g>
-  ${abxy(rx, 48, "X")}${abxy(rx + 21, 69, "A")}${abxy(rx - 21, 69, "Y")}${abxy(rx, 90, "B")}
-  ${stick(rx, 150, accR)}
-  <circle cx=${rx - 12} cy="204" r="7.5" fill="#0a0a0a"/>
-  <circle cx=${rx - 12} cy="204" r="6.5" fill="none" stroke="#aaa" stroke-width="0.8" opacity="0.4"/>
-  <circle class="c-button" cx=${rx - 12} cy="228" r="6.5" fill="url(#nscBtn)"/>
-  <text x=${rx - 12} y="231" font-size="8" fill="#aaa" text-anchor="middle" font-weight="bold">C</text>
+  ${abxy(rx, row1 - d, "X")}${abxy(rx + d, row1, "A")}${abxy(rx - d, row1, "Y")}${abxy(rx, row1 + d, "B")}
+  ${stick(rx, row2, accR)}
+  <circle cx=${home.x} cy=${home.y} r="7" fill="#0a0a0a"/>
+  <circle cx=${home.x} cy=${home.y} r="6" fill="none" stroke="#aaa" stroke-width="0.8" opacity="0.4"/>
+  <circle class="c-button" cx=${cBtn.x} cy=${cBtn.y} r="6" fill="url(#nscBtn)"/>
+  <text x=${cBtn.x} y=${cBtn.y + 3} font-size="7.5" fill="#aaa" text-anchor="middle" font-weight="bold">C</text>
   ${kase ? caseFront(layout, kase, closed) : svg``}
 </svg>`;
 }

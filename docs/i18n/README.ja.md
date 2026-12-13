@@ -93,6 +93,7 @@ Hudson Brendon による [Nintendo Switch Card](https://github.com/hudsonbrendon
 | `type` | 文字列 | — | `custom:nintendo-switch-card` |
 | `mode` | 文字列 | 自動 | `telemetry`（自作ソフト）または `stock`（純正ファームウェア）。自動：`entities.screen_time_used` が設定され、`battery_level` がない場合は `stock`。 `auto`：`firmware_entity` に従います。 |
 | `time_format` | 文字列 | ユーザープロフィール | 純正ファームウェア：最終同期時刻を `"12"` 時間制または `"24"` 時間制で表示。 |
+| `charging_threshold` | 数値 | `2` | 純正ファームウェア：`is_charging` がない場合、プラグの電力（W）がこの値以上なら充電中とみなします。 |
 | `firmware_entity` | エンティティ ID | — | `mode: auto` 用：状態が `stock` または `cfw` のエンティティ。[ファームウェアの自動判定](#ファームウェアの自動判定)を参照。 |
 | `stock_entities` | マップ | — | `mode: auto` 用：純正ビューのエンティティ。純正ファームウェアの間に使います。 |
 | `case` | 文字列またはマップ | — | 本体に重ねて描くケース（[ケース](#ケース)を参照）。 |
@@ -265,6 +266,7 @@ catalog_script: script.nintendo_switch_catalog_save
 純正ファームウェア（自作ソフトなし）の本体には、バッテリーやゲームのテレメトリがありません。それでもカードは、Home Assistant 公式の [Nintendo Switch parental controls](https://www.home-assistant.io/integrations/nintendo_parental_controls) インテグレーションと [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras)（現在のゲーム、アクティブなユーザー、今日のゲーム）を通じて、Nintendo のみまもりサービスが報告する情報を表示できます。Switch 2 と、純正ファームウェアで動作する Switch 1 で使えます。
 
 - **ヘッダー：** Nintendo との最終同期時刻、アバター付きのアクティブなユーザー、充電器ボタン。
+- **充電：** 同期時刻の上に `Charging` / `Not charging` を表示。`is_charging` があればそれを使い、なければプラグから判断します：`power_switch` がオンで `plug_power` が `charging_threshold` W 以上なら充電中です。
 - **画面：** プレイ中のゲームの画像（Nintendo の画像、または `game_icon_url` による独自のアイコン）。
 - **プレイ時間の行：** 今日の使用時間、残り時間、1 日の上限、プラグの電力（`plug_power`、たとえばドックのスマートプラグ）。
 - **今日遊んだゲーム：** 今日遊んだ各ゲームの画像とプレイ時間（分）。

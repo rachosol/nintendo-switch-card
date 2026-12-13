@@ -133,3 +133,24 @@ describe("mode auto", () => {
     expect(() => new NintendoSwitchCard().setConfig({ type: "x", ...cfg, stock_entities: { current_game: 3 as never } })).toThrow(/stock_entities/);
   });
 });
+
+describe("stock charge state from the plug power", () => {
+  const entities = { screen_time_used: "sensor.used", plug_power: "sensor.w", last_sync: "sensor.sync" };
+  const base = { "sensor.used": "10", "sensor.sync": "2026-12-13T15:00:00+00:00", "switch.plug": "on" };
+  const text = async (st: Record<string, string>, extra: Partial<NintendoSwitchCardConfig> = {}) =>
+    (await mount({ entities, power_switch: "switch.plug", ...extra }, { ...base, ...st })).querySelector(".header .charge")?.textContent?.trim();
+  it("charging from 2 W, not charging below, with the plug off or a custom threshold", async () => {
+    expect(await text({ "sensor.w": "18.5" })).toBe("Charging");
+    expect(await text({ "sensor.w": "0.4" })).toBe("Not charging");
+    expect(await text({ "sensor.w": "18.5", "switch.plug": "off" })).toBe("Not charging");
+    expect(await text({ "sensor.w": "5" }, { charging_threshold: 8 })).toBe("Not charging");
+  });
+  it("no charge item without a reading; the sync time stays", async () => {
+    const root = await mount({ entities, power_switch: "switch.plug" }, { ...base, "sensor.w": "unavailable" });
+    expect(root.querySelector(".header .charge")).toBeNull();
+    expect(root.querySelector(".header .sync")).not.toBeNull();
+  });
+  it("validates charging_threshold", () => {
+    expect(() => new NintendoSwitchCard().setConfig({ type: "x", entities, charging_threshold: -1 })).toThrow(/charging_threshold/);
+  });
+});

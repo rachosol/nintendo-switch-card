@@ -93,6 +93,7 @@
 | `type` | 字符串 | — | `custom:nintendo-switch-card` |
 | `mode` | 字符串 | 自动 | `telemetry`（自制软件）或 `stock`（原厂固件）。自动：设置了 `entities.screen_time_used` 且没有 `battery_level` 时为 `stock`。 `auto`：跟随 `firmware_entity`。 |
 | `time_format` | 字符串 | 用户资料 | 原厂固件：上次同步时间使用 `"12"` 或 `"24"` 小时制。 |
+| `charging_threshold` | 数字 | `2` | 原厂固件：未设置 `is_charging` 时，插座功率（W）达到该值即视为正在充电。 |
 | `firmware_entity` | 实体 ID | — | 配合 `mode: auto`：状态为 `stock` 或 `cfw` 的实体。参见[自动识别固件](#自动识别固件)。 |
 | `stock_entities` | 映射 | — | 配合 `mode: auto`：原厂视图的实体，在原厂固件下使用。 |
 | `case` | 字符串或映射 | — | 绘制在主机上的保护壳（参见[保护壳](#保护壳)）。 |
@@ -265,6 +266,7 @@ catalog_script: script.nintendo_switch_catalog_save
 运行原厂固件（未安装自制软件）的主机没有电池或游戏遥测。卡片仍然可以通过 Home Assistant 官方的 [Nintendo Switch parental controls](https://www.home-assistant.io/integrations/nintendo_parental_controls) 集成和 [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras)（当前游戏、当前用户、今天的游戏），显示 Nintendo 家长控制服务上报的信息。适用于 Switch 2，以及运行原厂固件的 Switch 1。
 
 - **标题栏：** 与 Nintendo 上次同步的时间、带头像的当前用户以及充电器按钮。
+- **充电：** 同步时间上方显示 `Charging` / `Not charging`。若设置了 `is_charging` 则以其为准，否则看插座：`power_switch` 开启且 `plug_power` 达到 `charging_threshold` 瓦时为充电中。
 - **屏幕：** 正在玩的游戏的图片（Nintendo 提供的图片，或通过 `game_icon_url` 使用你自己的图标）。
 - **游戏时间行：** 今日已用、剩余、每日上限和插座功率（`plug_power`，例如底座的智能插座）。
 - **今天玩过：** 今天玩过的每款游戏的图片和分钟数。

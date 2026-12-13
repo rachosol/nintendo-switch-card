@@ -93,6 +93,7 @@ Tudo, exceto `stats`, `actions` e `notify_action`, pode ser ajustado no editor v
 | `type` | texto | — | `custom:nintendo-switch-card` |
 | `mode` | texto | automático | `telemetry` (homebrew) ou `stock` (firmware de fábrica). Automático: `stock` quando `entities.screen_time_used` está definido e não há `battery_level`. `auto`: segue `firmware_entity`. |
 | `time_format` | texto | perfil do usuário | Firmware de fábrica: relógio de `"12"` ou `"24"` horas para o horário da última sincronização. |
+| `charging_threshold` | número | `2` | Firmware original: consumo da tomada (W) a partir do qual o console conta como carregando, se não houver `is_charging`. |
 | `firmware_entity` | ID de entidade | — | Com `mode: auto`: entidade cujo estado é `stock` ou `cfw`. Veja [Detecção automática do firmware](#detecção-automática-do-firmware). |
 | `stock_entities` | mapa | — | Com `mode: auto`: entidades da vista original, usadas enquanto o firmware é o original. |
 | `case` | texto ou mapa | — | Capa desenhada sobre o console (veja [Capas](#capas)). |
@@ -265,6 +266,7 @@ catalog_script: script.nintendo_switch_catalog_save
 Um console com o firmware original (sem homebrew) não tem telemetria de bateria nem de jogos. Mesmo assim, o card pode mostrar o que o serviço de controle parental da Nintendo informa, por meio da integração oficial do Home Assistant [Nintendo Switch parental controls](https://www.home-assistant.io/integrations/nintendo_parental_controls) e do [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras) (jogo atual, usuário ativo, jogos de hoje). Funciona com um Switch 2 e com um Switch 1 que roda o firmware de fábrica.
 
 - **Cabeçalho:** horário da última sincronização com a Nintendo, o usuário ativo com seu avatar e o botão Carregador.
+- **Carga:** `Carregando` / `Não carregando` acima da hora de sincronização. Vem de `is_charging` se definido; senão, da tomada: carregando enquanto `plug_power` chega a `charging_threshold` watts e o `power_switch` está ligado.
 - **Tela:** a imagem do jogo em execução (a imagem da Nintendo, ou seu próprio ícone via `game_icon_url`).
 - **Linha de tempo de tela:** usado hoje, restante, limite diário e potência da tomada (`plug_power`, por exemplo a tomada inteligente da base).
 - **Jogado hoje:** a imagem e os minutos de cada jogo jogado hoje.

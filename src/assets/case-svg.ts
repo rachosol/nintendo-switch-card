@@ -32,9 +32,9 @@ export const CASES: Record<string, CasePreset> = {
     bumper: "#f2a81d",
     grip: "#0c5a52",
     glitter: "#e9c75a",
-    cover: "#41d49a",
-    cover_panel: "#4d5b53",
-    cover_line: "#1b5a3b",
+    cover: "#2a9a6c",
+    cover_panel: "#36413b",
+    cover_line: "#123f2a",
     cover_emblem: "#e2cd6e",
     caps: "#2f8f6b",
   },
@@ -106,8 +106,8 @@ export interface CaseLayout {
   squares: Rect[];
 }
 
-/** viewBox with room for the bumper and the grips below the console. */
-export const CASE_VIEWBOX = "-8 0 616 304";
+/** viewBox with room for the bumper and the grips beside the console. */
+export const CASE_VIEWBOX = "-30 0 660 272";
 
 const MIRROR = "matrix(-1 0 0 1 600 0)";
 
@@ -116,16 +116,20 @@ export function caseBehind(l: CaseLayout, c: ResolvedCase): SVGTemplateResult {
   if (!c.grips) return svg``;
   const w = l.x1 - l.x0;
   const g = c.colors;
-  const d = `M ${l.x0 + 6} ${l.bottom - 50}
-    C ${l.x0 - 4} ${l.bottom + 4}, ${l.x0 + w * 0.12} ${l.bottom + 40}, ${l.x0 + w * 0.5} ${l.bottom + 42}
-    C ${l.x0 + w * 0.88} ${l.bottom + 42}, ${l.x0 + w * 1.02} ${l.bottom + 10}, ${l.x0 + w * 0.96} ${l.bottom - 40} Z`;
+  // Teardrop behind the lower half of the end; only the part outside the
+  // shell shows: it sticks out sideways and a little below the corner.
+  const h = l.bottom - l.top;
+  const d = `M ${l.x0 + w * 0.3} ${l.top + h * 0.3}
+    C ${l.x0 - 12} ${l.top + h * 0.34}, ${l.x0 - 26} ${l.top + h * 0.62}, ${l.x0 - 22} ${l.bottom - 18}
+    C ${l.x0 - 18} ${l.bottom + 6}, ${l.x0 + 8} ${l.bottom + 10}, ${l.x0 + w * 0.45} ${l.bottom - 2}
+    L ${l.x0 + w * 0.6} ${l.top + h * 0.5} Z`;
   const dots = g.glitter
-    ? [[0.25, 8], [0.42, 22], [0.6, 14], [0.72, 30], [0.34, 34], [0.52, 36], [0.18, 18], [0.8, 18], [0.46, 6], [0.66, 4]]
+    ? [[-18, 0.5], [-12, 0.58], [-20, 0.66], [-8, 0.7], [-16, 0.78], [-22, 0.84], [-10, 0.88], [-4, 0.95], [-14, 0.93], [-6, 0.62]]
     : [];
   const grip = svg`
     <path d=${d} fill="url(#nscGrip)" stroke=${shadeHex(g.grip, -0.35)} stroke-width="1.2"/>
-    ${dots.map(([fx, dy]) => svg`<circle cx=${l.x0 + w * fx} cy=${l.bottom + dy} r="1.1" fill=${g.glitter} opacity="0.85"/>`)}
-    <path d="M ${l.x0 + w * 0.2} ${l.bottom + 6} Q ${l.x0 + w * 0.26} ${l.bottom + 30} ${l.x0 + w * 0.46} ${l.bottom + 36}"
+    ${dots.map(([dx, fy]) => svg`<circle cx=${l.x0 + dx} cy=${l.top + h * fy} r="1.1" fill=${g.glitter} opacity="0.85"/>`)}
+    <path d="M ${l.x0 - 14} ${l.top + h * 0.5} Q ${l.x0 - 20} ${l.top + h * 0.7} ${l.x0 - 15} ${l.bottom - 10}"
       fill="none" stroke="#fff" stroke-width="2" opacity="0.18" stroke-linecap="round"/>`;
   return svg`
   <defs>
@@ -166,12 +170,12 @@ function bumper(l: CaseLayout, c: ResolvedCase): SVGTemplateResult {
   const col = c.colors.bumper;
   const h = l.bottom - l.top;
   const y0 = l.top + h * 0.34;
-  const ox = l.x0 + 2;
-  const oy = l.bottom - 2;
+  const ox = l.x0 + 1.5;
+  const oy = l.bottom - 1.5;
   const d = `M ${ox} ${y0} L ${ox} ${oy - l.r} Q ${ox} ${oy} ${ox + l.r} ${oy} L ${l.x1 - 4} ${oy}`;
   const end = svg`
-    <path d=${d} fill="none" stroke=${col} stroke-width="11" stroke-linecap="round" opacity="0.72"/>
-    <path d=${d} fill="none" stroke=${shadeHex(col, 0.45)} stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+    <path d=${d} fill="none" stroke=${col} stroke-width="8" stroke-linecap="round" opacity="0.75"/>
+    <path d=${d} fill="none" stroke=${shadeHex(col, 0.45)} stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
     <g class="clip" stroke=${shadeHex(col, -0.3)} stroke-width="1" opacity="0.8">
       <line x1=${ox - 4} y1=${y0 + 6} x2=${ox + 4} y2=${y0 + 6}/>
       <line x1=${ox - 4} y1=${y0 + 10} x2=${ox + 4} y2=${y0 + 10}/>
@@ -210,18 +214,18 @@ function cover(l: CaseLayout, c: ResolvedCase): SVGTemplateResult {
   return svg`
   <defs>
     <linearGradient id="nscCover" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color=${shadeHex(k.cover, 0.1)} stop-opacity="0.78"/>
-      <stop offset="22%" stop-color=${k.cover} stop-opacity="0.55"/>
-      <stop offset="50%" stop-color=${shadeHex(k.cover, -0.45)} stop-opacity="0.6"/>
-      <stop offset="78%" stop-color=${k.cover} stop-opacity="0.55"/>
-      <stop offset="100%" stop-color=${shadeHex(k.cover, 0.1)} stop-opacity="0.78"/>
+      <stop offset="0%" stop-color=${k.cover} stop-opacity="0.85"/>
+      <stop offset="22%" stop-color=${shadeHex(k.cover, -0.15)} stop-opacity="0.7"/>
+      <stop offset="50%" stop-color=${shadeHex(k.cover, -0.6)} stop-opacity="0.8"/>
+      <stop offset="78%" stop-color=${shadeHex(k.cover, -0.15)} stop-opacity="0.7"/>
+      <stop offset="100%" stop-color=${k.cover} stop-opacity="0.85"/>
     </linearGradient>
     <clipPath id="nscCoverPanel"><rect x=${p.x + 7} y=${p.y + 7} width=${p.w - 14} height=${p.h - 14} rx="4"/></clipPath>
   </defs>
   <g class="case-cover">
     <path d=${shell} fill="url(#nscCover)" stroke=${k.cover_line} stroke-width="1.5"/>
     <rect x=${p.x} y=${p.y} width=${p.w} height=${p.h} rx="7" fill=${k.cover_panel} stroke=${k.cover_line} stroke-width="2.5"/>
-    <g clip-path="url(#nscCoverPanel)" fill=${shadeHex(k.cover_panel, 0.08)} stroke=${k.cover_line}
+    <g clip-path="url(#nscCoverPanel)" fill=${shadeHex(k.cover_panel, 0.06)} stroke=${k.cover_line}
       stroke-width="2.2" stroke-linejoin="round">${ribs}</g>
     ${l.sticks.map(bubble)}
     ${k.cover_emblem ? svg`<g class="cover-emblem" fill=${k.cover_emblem} opacity="0.9">

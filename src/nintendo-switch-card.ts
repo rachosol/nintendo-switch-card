@@ -74,6 +74,10 @@ export class NintendoSwitchCard extends LitElement {
       }
     }
     NintendoSwitchCard.validateCase(config.case);
+    if (config.charging_threshold !== undefined
+      && (typeof config.charging_threshold !== "number" || !(config.charging_threshold >= 0))) {
+      throw new Error("invalid_config: charging_threshold must be a number of watts (0 or more)");
+    }
     if (config.time_format !== undefined && config.time_format !== "12" && config.time_format !== "24") {
       throw new Error("invalid_config: time_format must be \"12\" or \"24\"");
     }
@@ -612,18 +616,44 @@ export class NintendoSwitchCard extends LitElement {
     return g.name || this._stateOf(ents.current_game);
   }
 
+  /**
+   * Stock firmware has no battery telemetry: the charge state comes from
+   * `is_charging` when set, else from the plug power (charging while the plug
+   * draws at least `charging_threshold` watts, default 2 W). Undefined when
+   * neither is configured or the reading is unavailable.
+   */
+  private _stockCharging(ents: ResolvedEntities): boolean | undefined {
+    if (ents.is_charging && this._hasValue(ents.is_charging)) return this._stateOf(ents.is_charging) === "on";
+    if (!ents.plug_power || !this._hasValue(ents.plug_power)) return undefined;
+    const ps = this._config?.power_switch;
+    if (ps && this._stateOf(ps) === "off") return false;
+    const w = Number(this._stateOf(ents.plug_power));
+    if (!Number.isFinite(w)) return undefined;
+    return w >= (this._config?.charging_threshold ?? 2);
+  }
+
   private _renderStockHeader(ents: ResolvedEntities): TemplateResult {
     const lang = this._resolveLang();
     const sync = this._hasValue(ents.last_sync) ? this._formatTime(this._stateOf(ents.last_sync)) : "";
     const syncLabel = localize("stock.last_sync", lang);
     const player = this._hasValue(ents.active_player) ? this._stateOf(ents.active_player) : "";
     const avatar = player ? (this._attr(ents.active_player, "entity_picture") as string | undefined) : undefined;
+    const charging = this._stockCharging(ents);
+    const syncItem = html`<div class="header-item sync" title=${syncLabel} aria-label="${syncLabel}: ${sync || "—"}">
+      <ha-icon icon="mdi:cloud-sync-outline"></ha-icon>
+      <span>${sync || "—"}</span>
+    </div>`;
     return html`
       <div class="header">
-        <div class="header-item sync" title=${syncLabel} aria-label="${syncLabel}: ${sync || "—"}">
-          <ha-icon icon="mdi:cloud-sync-outline"></ha-icon>
-          <span>${sync || "—"}</span>
-        </div>
+        ${charging === undefined
+          ? syncItem
+          : html`<div class="header-stack">
+              <div class="header-item charge ${charging ? "charging" : ""}">
+                <ha-icon icon="${charging ? "mdi:power-plug" : "mdi:power-plug-off"}"></ha-icon>
+                <span>${localize(charging ? "state.charging" : "state.not_charging", lang)}</span>
+              </div>
+              ${syncItem}
+            </div>`}
         ${player
           ? html`<div class="header-item player" title=${localize("stock.playing_as", lang)}>
               ${avatar ? html`<img class="avatar" src=${avatar} alt="" />` : html`<ha-icon icon="mdi:account-outline"></ha-icon>`}

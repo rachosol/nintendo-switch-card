@@ -93,6 +93,7 @@ Hudson Brendon의 [Nintendo Switch Card](https://github.com/hudsonbrendon/ninten
 | `type` | 문자열 | — | `custom:nintendo-switch-card` |
 | `mode` | 문자열 | 자동 | `telemetry`(홈브루) 또는 `stock`(순정 펌웨어). 자동: `entities.screen_time_used`가 설정되어 있고 `battery_level`이 없으면 `stock`. `auto`: `firmware_entity`를 따릅니다. |
 | `time_format` | 문자열 | 사용자 프로필 | 순정 펌웨어: 마지막 동기화 시각을 `"12"`시간제 또는 `"24"`시간제로 표시. |
+| `charging_threshold` | 숫자 | `2` | 순정 펌웨어: `is_charging`이 없을 때 플러그 전력(W)이 이 값 이상이면 충전 중으로 봅니다. |
 | `firmware_entity` | 엔티티 ID | — | `mode: auto`에서 사용: 상태가 `stock` 또는 `cfw`인 엔티티. [펌웨어 자동 감지](#펌웨어-자동-감지) 참고. |
 | `stock_entities` | 맵 | — | `mode: auto`에서 사용: 순정 화면의 엔티티로, 순정 펌웨어일 때 사용합니다. |
 | `case` | 문자열 또는 맵 | — | 콘솔 위에 그리는 케이스([케이스](#케이스) 참고). |
@@ -265,6 +266,7 @@ catalog_script: script.nintendo_switch_catalog_save
 순정 펌웨어(홈브루 없음) 콘솔에는 배터리나 게임 텔레메트리가 없습니다. 그래도 카드는 Home Assistant 공식 [Nintendo Switch parental controls](https://www.home-assistant.io/integrations/nintendo_parental_controls) 통합과 [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras)(현재 게임, 활성 사용자, 오늘의 게임)를 통해 Nintendo 자녀 보호 서비스가 보고하는 정보를 표시할 수 있습니다. Switch 2와 순정 펌웨어를 사용하는 Switch 1에서 작동합니다.
 
 - **헤더:** Nintendo와의 마지막 동기화 시각, 아바타가 있는 활성 사용자, 충전기 버튼.
+- **충전:** 동기화 시각 위에 `Charging` / `Not charging`을 표시합니다. `is_charging`이 있으면 그 값을, 없으면 플러그를 봅니다: `power_switch`가 켜져 있고 `plug_power`가 `charging_threshold` W 이상이면 충전 중입니다.
 - **화면:** 플레이 중인 게임의 이미지(Nintendo의 이미지 또는 `game_icon_url`을 통한 자체 아이콘).
 - **플레이 시간 행:** 오늘 사용한 시간, 남은 시간, 일일 제한, 플러그 전력(`plug_power`, 예: 독의 스마트 플러그).
 - **오늘 플레이:** 오늘 플레이한 각 게임의 이미지와 플레이 시간(분).
