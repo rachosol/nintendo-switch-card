@@ -64,6 +64,8 @@ export const cardStyles = css`
   }
   .state.charging { color: #00a854; font-weight: 500; }
   .state.error { color: #d32f2f; font-weight: 500; }
+  /* The title is centred between two rules above the values, so the four
+     values read as one group (all of them are battery data). */
   .stats {
     display: flex;
     flex-direction: column;
@@ -73,10 +75,21 @@ export const cardStyles = css`
     color: var(--secondary-text-color, #666);
   }
   .stats-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .stats-title::before,
+  .stats-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--divider-color, rgba(127, 127, 127, 0.3));
   }
   /* One row, one column per stat: the items never wrap to a second line,
      even on a narrow phone. */
