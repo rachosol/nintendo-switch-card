@@ -52,6 +52,7 @@ export const cardStyles = css`
     height: auto;
   }
   .hero.unavailable { opacity: 0.5; }
+  .hero.holdable { cursor: pointer; -webkit-touch-callout: none; user-select: none; touch-action: manipulation; }
   .name {
     text-align: center;
     font-weight: 600;

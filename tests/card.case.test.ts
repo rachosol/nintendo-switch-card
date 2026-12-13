@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import "../src/nintendo-switch-card";
 import { CARD_NAME } from "../src/const";
 import { NintendoSwitchCard } from "../src/nintendo-switch-card";
@@ -152,5 +152,40 @@ describe("stock charge state from the plug power", () => {
   });
   it("validates charging_threshold", () => {
     expect(() => new NintendoSwitchCard().setConfig({ type: "x", entities, charging_threshold: -1 })).toThrow(/charging_threshold/);
+  });
+});
+
+describe("hold_action on the console drawing", () => {
+  const entities = { battery_level: "sensor.b", is_charging: "binary_sensor.c" };
+  const st = { "sensor.b": "80", "binary_sensor.c": "off" };
+  it("validates the action", () => {
+    const c = () => new NintendoSwitchCard();
+    expect(() => c().setConfig({ type: "x", entities, hold_action: { action: "navigate", navigation_path: "/lovelace/sw" } })).not.toThrow();
+    expect(() => c().setConfig({ type: "x", entities, hold_action: { action: "navigate" } })).toThrow(/hold_action/);
+    expect(() => c().setConfig({ type: "x", entities, hold_action: { action: "fly" as never } })).toThrow(/hold_action/);
+  });
+  it("navigates on right click (same as a long press)", async () => {
+    const root = await mount({ entities, hold_action: { action: "navigate", navigation_path: "/lovelace/sw-test" } }, st);
+    let fired = false;
+    window.addEventListener("location-changed", () => { fired = true; }, { once: true });
+    root.querySelector(".hero")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    expect(fired).toBe(true);
+    expect(window.location.pathname).toBe("/lovelace/sw-test");
+  });
+  it("navigates after a long press, not after a short tap", async () => {
+    vi.useFakeTimers();
+    const root = await mount({ entities, hold_action: { action: "navigate", navigation_path: "/lovelace/long" } }, st);
+    const hero = root.querySelector(".hero")!;
+    window.history.pushState(null, "", "/");
+    hero.dispatchEvent(new Event("pointerdown")); vi.advanceTimersByTime(200); hero.dispatchEvent(new Event("pointerup"));
+    vi.advanceTimersByTime(1000);
+    expect(window.location.pathname).toBe("/");
+    hero.dispatchEvent(new Event("pointerdown")); vi.advanceTimersByTime(600);
+    expect(window.location.pathname).toBe("/lovelace/long");
+    vi.useRealTimers();
+  });
+  it("does nothing without hold_action", async () => {
+    const root = await mount({ entities }, st);
+    expect(root.querySelector(".hero.holdable")).toBeNull();
   });
 });

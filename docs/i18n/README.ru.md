@@ -103,6 +103,7 @@
 | `theme` | строка | `oled_white` | Цветовая тема консоли (см. [Цвета консоли](#цвета-консоли)). |
 | `colors` | словарь | — | Hex-цвета поверх темы: `left`, `right`, `body`, `buttons`. |
 | `power_switch` | ID сущности | — | Сущность вкл./выкл., отображаемая как кнопка **Зарядное устройство** (вызывает `<domain>.toggle`). |
+| `hold_action` | словарь | — | Долгое нажатие (или правый клик) на рисунок консоли: `action: navigate` + `navigation_path` (например, `/lovelace/switch`), `url` + `url_path`, `more-info` + `entity` (по умолчанию `power_switch`) или `none`. Только YAML. |
 | `catalog_entity` | ID сущности | — | Сенсор, атрибут `games` которого сопоставляет title ID с названиями. |
 | `catalog_script` | ID сущности | — | `script.*`, сохраняющий запись каталога (поля `title_id`, `name`; пустое имя удаляет запись). |
 | `language` | строка | Язык Home Assistant, иначе `en` | `en`, `es` или `pt-BR`. |

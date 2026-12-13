@@ -68,7 +68,7 @@
     "language_auto": "Home Assistant language",
     "compact": "Compact (hide metrics and toolbar)",
     "image": "Image URL instead of the drawing (optional)",
-    "yaml_only": "Stats, actions, notify_action, mode and case are edited in YAML mode.",
+    "yaml_only": "Stats, actions, notify_action, mode, case and hold_action are edited in YAML mode.",
     "loading": "Loading the editor… If it does not appear, use YAML mode."
   },
   "stock": {

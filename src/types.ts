@@ -29,6 +29,14 @@ export interface NotifyAction {
   service_data?: Record<string, unknown>;
 }
 
+/** Home Assistant style action. */
+export interface CardAction {
+  action: "navigate" | "url" | "more-info" | "none";
+  navigation_path?: string;
+  url_path?: string;
+  entity?: string;
+}
+
 export interface NintendoSwitchCardConfig {
   type: string;
   /**
@@ -39,6 +47,8 @@ export interface NintendoSwitchCardConfig {
    * anything else the telemetry view (configure the entities of both).
    */
   mode?: "telemetry" | "stock" | "auto";
+  /** Long press (or right click) on the console drawing: e.g. `{ action: navigate, navigation_path: /lovelace/switch }`. */
+  hold_action?: CardAction;
   /** Stock firmware: plug power (W) from which the console counts as charging. Default 2. */
   charging_threshold?: number;
   /** With `mode: auto`: an entity whose state is `stock` or `cfw` (custom firmware). */

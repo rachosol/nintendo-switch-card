@@ -11,6 +11,7 @@ import { formatStat } from "./helpers/format-stat";
 import { readCatalog, resolveGame, type GameInfo } from "./helpers/resolve-game";
 import { localize } from "./localize";
 import type {
+  CardAction,
   ActionConfig,
   HassObject,
   NintendoSwitchCardConfig,
@@ -74,6 +75,7 @@ export class NintendoSwitchCard extends LitElement {
       }
     }
     NintendoSwitchCard.validateCase(config.case);
+    NintendoSwitchCard.validateAction(config.hold_action);
     if (config.charging_threshold !== undefined
       && (typeof config.charging_threshold !== "number" || !(config.charging_threshold >= 0))) {
       throw new Error("invalid_config: charging_threshold must be a number of watts (0 or more)");
@@ -142,6 +144,18 @@ export class NintendoSwitchCard extends LitElement {
       }
     }
     this._config = config;
+  }
+
+  static validateAction(a: NintendoSwitchCardConfig["hold_action"]): void {
+    if (a === undefined) return;
+    const ok = !!a && typeof a === "object" && (
+      (a.action === "navigate" && typeof a.navigation_path === "string" && a.navigation_path.startsWith("/"))
+      || (a.action === "url" && typeof a.url_path === "string")
+      || a.action === "more-info"
+      || a.action === "none");
+    if (!ok) {
+      throw new Error("invalid_config: hold_action must be navigate (navigation_path: /...), url (url_path), more-info (entity) or none");
+    }
   }
 
   static validateCase(c: NintendoSwitchCardConfig["case"]): void {
@@ -259,7 +273,9 @@ export class NintendoSwitchCard extends LitElement {
       ? { href: icon, onError: () => this._iconFailed(icon) }
       : undefined;
     return html`
-      <div class="hero ${unavailable ? "unavailable" : ""}">
+      <div class="hero ${unavailable ? "unavailable" : ""} ${this._config!.hold_action ? "holdable" : ""}"
+        @pointerdown=${this._heroDown} @pointerup=${this._heroCancel} @pointerleave=${this._heroCancel}
+        @pointercancel=${this._heroCancel} @contextmenu=${this._heroContext}>
         ${useImg
           ? html`<img src=${image!} alt="Nintendo Switch" />`
           : this._handheld(screen, ents, false)}
@@ -316,6 +332,43 @@ export class NintendoSwitchCard extends LitElement {
     this._status = undefined;
   }
 
+  private _heroTimer?: ReturnType<typeof setTimeout>;
+
+  /** Long press (or right click) on the console drawing runs `hold_action`. */
+  private _heroDown = (): void => {
+    this._heroCancel();
+    if (!this._config?.hold_action) return;
+    this._heroTimer = setTimeout(() => {
+      this._heroTimer = undefined;
+      this._runAction(this._config!.hold_action!);
+    }, NintendoSwitchCard.LONG_PRESS_MS);
+  };
+
+  private _heroCancel = (): void => {
+    if (this._heroTimer !== undefined) clearTimeout(this._heroTimer);
+    this._heroTimer = undefined;
+  };
+
+  private _heroContext = (e: Event): void => {
+    if (!this._config?.hold_action) return;
+    e.preventDefault();
+    this._heroCancel();
+    this._runAction(this._config.hold_action);
+  };
+
+  /** Runs a Home Assistant style action: navigate, url or more-info. */
+  private _runAction(a: CardAction): void {
+    if (a.action === "navigate" && a.navigation_path) {
+      window.history.pushState(null, "", a.navigation_path);
+      window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+    } else if (a.action === "url" && a.url_path) {
+      window.open(a.url_path, "_blank", "noopener");
+    } else if (a.action === "more-info") {
+      const entityId = a.entity ?? this._config?.power_switch;
+      if (entityId) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
+    }
+  }
+
   private _startPress(game: GameInfo): void {
     this._cancelPress();
     this._pressFired = false;
@@ -332,6 +385,7 @@ export class NintendoSwitchCard extends LitElement {
 
   disconnectedCallback(): void {
     this._cancelPress();
+    this._heroCancel();
     super.disconnectedCallback();
   }
 
@@ -757,7 +811,9 @@ export class NintendoSwitchCard extends LitElement {
     return html`
       <ha-card class="stock ${compact}" role="article" aria-label=${this._config!.name ?? "Nintendo Switch"}>
         ${this._renderStockHeader(ents)}
-        <div class="hero ${unavailable ? "unavailable" : ""}">
+        <div class="hero ${unavailable ? "unavailable" : ""} ${this._config!.hold_action ? "holdable" : ""}"
+        @pointerdown=${this._heroDown} @pointerup=${this._heroCancel} @pointerleave=${this._heroCancel}
+        @pointercancel=${this._heroCancel} @contextmenu=${this._heroContext}>
           ${useImg
             ? html`<img src=${image!} alt="Nintendo Switch" />`
             : this._handheld(this._stockScreen(ents), ents, true)}

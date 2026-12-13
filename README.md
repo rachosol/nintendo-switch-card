@@ -103,6 +103,7 @@ Everything except `stats`, `actions` and `notify_action` can be set from the vis
 | `theme` | string | `oled_white` | Console colour theme (see [Console Colours](#console-colours)). |
 | `colors` | map | — | Hex overrides on top of the theme: `left`, `right`, `body`, `buttons`. |
 | `power_switch` | entity ID | — | On/off entity shown as the **Charger** button (calls `<domain>.toggle`). |
+| `hold_action` | map | — | Long press (or right click) on the console drawing: `action: navigate` + `navigation_path` (e.g. `/lovelace/switch`), `url` + `url_path`, `more-info` + `entity` (default: `power_switch`) or `none`. YAML only. |
 | `catalog_entity` | entity ID | — | Sensor whose `games` attribute maps title IDs to names. |
 | `catalog_script` | entity ID | — | `script.*` that saves a catalog entry (fields `title_id`, `name`; an empty name deletes). |
 | `language` | string | Home Assistant language, else `en` | `en`, `es` or `pt-BR`. |

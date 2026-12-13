@@ -68,7 +68,7 @@
     "language_auto": "Idioma do Home Assistant",
     "compact": "Compacto (sem métricas nem barra)",
     "image": "URL de imagem em vez do desenho (opcional)",
-    "yaml_only": "Métricas, ações, notify_action, mode e case são editados no modo YAML.",
+    "yaml_only": "Métricas, ações, notify_action, mode, case e hold_action são editados no modo YAML.",
     "loading": "Carregando o editor… Se não aparecer, use o modo YAML."
   },
   "stock": {

@@ -103,6 +103,7 @@
 | `theme` | 字符串 | `oled_white` | 主机配色主题（见[主机配色](#主机配色)）。 |
 | `colors` | 映射 | — | 叠加在主题之上的十六进制颜色：`left`、`right`、`body`、`buttons`。 |
 | `power_switch` | 实体 ID | — | 显示为 **充电器** 按钮的开关实体（调用 `<domain>.toggle`）。 |
+| `hold_action` | 映射 | — | 长按（或右键单击）主机图形：`action: navigate` + `navigation_path`（如 `/lovelace/switch`）、`url` + `url_path`、`more-info` + `entity`（默认 `power_switch`）或 `none`。仅 YAML。 |
 | `catalog_entity` | 实体 ID | — | 传感器，其 `games` 属性将 Title ID 映射为名称。 |
 | `catalog_script` | 实体 ID | — | 保存目录条目的 `script.*`（字段 `title_id`、`name`；名称为空则删除）。 |
 | `language` | 字符串 | Home Assistant 的语言，否则为 `en` | `en`、`es` 或 `pt-BR`。 |

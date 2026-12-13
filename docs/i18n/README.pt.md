@@ -103,6 +103,7 @@ Tudo, exceto `stats`, `actions` e `notify_action`, pode ser ajustado no editor v
 | `theme` | texto | `oled_white` | Tema de cor do console (veja [Cores do console](#cores-do-console)). |
 | `colors` | mapa | — | Cores hexadecimais aplicadas sobre o tema: `left`, `right`, `body`, `buttons`. |
 | `power_switch` | ID de entidade | — | Entidade liga/desliga exibida como botão **Carregador** (chama `<domínio>.toggle`). |
+| `hold_action` | mapa | — | Toque longo (ou clique direito) no desenho do console: `action: navigate` + `navigation_path` (ex.: `/lovelace/switch`), `url` + `url_path`, `more-info` + `entity` (padrão: `power_switch`) ou `none`. Só YAML. |
 | `catalog_entity` | ID de entidade | — | Sensor cujo atributo `games` associa Title IDs a nomes. |
 | `catalog_script` | ID de entidade | — | `script.*` que salva uma entrada do catálogo (campos `title_id`, `name`; um nome vazio a exclui). |
 | `language` | texto | Idioma do Home Assistant, senão `en` | `en`, `es` ou `pt-BR`. |

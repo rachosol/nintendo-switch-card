@@ -103,6 +103,7 @@ Alles außer `stats`, `actions` und `notify_action` lässt sich im visuellen Edi
 | `theme` | String | `oled_white` | Farbthema der Konsole (siehe [Konsolenfarben](#konsolenfarben)). |
 | `colors` | Map | — | Hex-Überschreibungen über dem Thema: `left`, `right`, `body`, `buttons`. |
 | `power_switch` | Entitäts-ID | — | Ein/Aus-Entität, die als **Ladegerät**-Taste angezeigt wird (ruft `<domain>.toggle` auf). |
+| `hold_action` | Map | — | Langes Drücken (oder Rechtsklick) auf die Konsolenzeichnung: `action: navigate` + `navigation_path` (z. B. `/lovelace/switch`), `url` + `url_path`, `more-info` + `entity` (Standard: `power_switch`) oder `none`. Nur YAML. |
 | `catalog_entity` | Entitäts-ID | — | Sensor, dessen Attribut `games` Title IDs auf Namen abbildet. |
 | `catalog_script` | Entitäts-ID | — | `script.*`, das einen Katalogeintrag speichert (Felder `title_id`, `name`; ein leerer Name löscht ihn). |
 | `language` | String | Sprache von Home Assistant, sonst `en` | `en`, `es` oder `pt-BR`. |
