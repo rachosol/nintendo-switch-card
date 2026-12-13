@@ -4,6 +4,7 @@ import { CARD_NAME, CARD_VERSION } from "./const";
 import { cardStyles } from "./styles";
 import "./editor";
 import { THEMES, isHexColor, renderHandheld, resolveTheme } from "./assets/switch-svg";
+import { CASES, resolveCase } from "./assets/case-svg";
 import { resolveEntities } from "./helpers/resolve-entities";
 import { computeStateLine } from "./helpers/compute-state-line";
 import { formatStat } from "./helpers/format-stat";
@@ -63,13 +64,28 @@ export class NintendoSwitchCard extends LitElement {
     const hasPrefix = typeof config.entity === "string" && config.entity.length > 0;
     const ents = config.entities ?? {};
     const hasMinEntities = !!ents.battery_level && !!ents.is_charging;
-    if (config.mode !== undefined && config.mode !== "telemetry" && config.mode !== "stock") {
-      throw new Error("invalid_config: mode must be `telemetry` or `stock`");
+    if (config.mode !== undefined && !["telemetry", "stock", "auto"].includes(config.mode)) {
+      throw new Error("invalid_config: mode must be `telemetry`, `stock` or `auto`");
     }
+    if (config.mode === "auto") {
+      const fe = config.firmware_entity;
+      if (typeof fe !== "string" || !/^[a-z_]+\.[a-z0-9_]+$/.test(fe)) {
+        throw new Error("invalid_config: mode `auto` needs `firmware_entity` (state `stock` or `cfw`)");
+      }
+    }
+    NintendoSwitchCard.validateCase(config.case);
     if (config.time_format !== undefined && config.time_format !== "12" && config.time_format !== "24") {
       throw new Error("invalid_config: time_format must be \"12\" or \"24\"");
     }
-    const stockOk = NintendoSwitchCard.isStock(config) && (!!ents.screen_time_used || !!ents.current_game);
+    if (config.stock_entities !== undefined) {
+      const se = config.stock_entities;
+      if (typeof se !== "object" || se === null || Object.values(se).some((v) => typeof v !== "string")) {
+        throw new Error("invalid_config: stock_entities must be a mapping of entity keys to entity ids");
+      }
+    }
+    const stockEnts = { ...ents, ...(config.stock_entities ?? {}) };
+    const stockOk = (config.mode === "auto" || NintendoSwitchCard.isStock(config))
+      && (!!stockEnts.screen_time_used || !!stockEnts.current_game);
     if (!hasPrefix && !hasMinEntities && !stockOk) {
       throw new Error(
         "missing required entity: provide `entity:` prefix, `entities.battery_level` + `entities.is_charging`, or (stock firmware) `entities.screen_time_used`"
@@ -124,8 +140,30 @@ export class NintendoSwitchCard extends LitElement {
     this._config = config;
   }
 
+  static validateCase(c: NintendoSwitchCardConfig["case"]): void {
+    if (c === undefined) return;
+    const cfg = typeof c === "string" ? { preset: c } : c;
+    if (!cfg || typeof cfg !== "object" || !(cfg.preset in CASES)) {
+      throw new Error(`invalid_config: case must be one of ${Object.keys(CASES).join(", ")} (or a mapping with \`preset\`)`);
+    }
+    if (cfg.cover !== undefined && !["auto", "open", "closed"].includes(cfg.cover)) {
+      throw new Error("invalid_config: case.cover must be `auto`, `open` or `closed`");
+    }
+    for (const k of ["grips", "thumb_grips", "button_caps"] as const) {
+      if (cfg[k] !== undefined && typeof cfg[k] !== "boolean") {
+        throw new Error(`invalid_config: case.${k} must be true or false`);
+      }
+    }
+    for (const [k, v] of Object.entries(cfg.colors ?? {})) {
+      if (!["bumper", "grip", "cover", "caps"].includes(k) || !isHexColor(v)) {
+        throw new Error(`invalid_config: case.colors.${k} must be a hex colour (keys: bumper, grip, cover, caps)`);
+      }
+    }
+  }
+
   /** Stock firmware: Nintendo parental controls data instead of homebrew telemetry. */
-  static isStock(config: NintendoSwitchCardConfig): boolean {
+  static isStock(config: NintendoSwitchCardConfig, firmwareState?: string): boolean {
+    if (config.mode === "auto") return (firmwareState ?? "").toLowerCase() === "stock";
     if (config.mode) return config.mode === "stock";
     const ents = config.entities ?? {};
     return !ents.battery_level && !!ents.screen_time_used;
@@ -220,9 +258,28 @@ export class NintendoSwitchCard extends LitElement {
       <div class="hero ${unavailable ? "unavailable" : ""}">
         ${useImg
           ? html`<img src=${image!} alt="Nintendo Switch" />`
-          : renderHandheld(resolveTheme(this._config!.theme, this._config!.colors), screen)}
+          : this._handheld(screen, ents, false)}
       </div>
     `;
+  }
+
+  /**
+   * Console drawing with its case. With `cover: auto` the cover is closed while
+   * the console is off: no telemetry (homebrew) or not in use (stock).
+   */
+  private _handheld(screen: Parameters<typeof renderHandheld>[1], ents: ResolvedEntities, stock: boolean) {
+    const kase = resolveCase(this._config!.case);
+    let closed = false;
+    if (kase) {
+      if (kase.cover === "closed") closed = true;
+      else if (kase.cover === "auto") {
+        const playing = this._stateOf(ents.game_running) === "on";
+        closed = stock
+          ? !playing && !!ents.in_use && this._stateOf(ents.in_use) === "off"
+          : !playing && !!ents.telemetry_online && this._stateOf(ents.telemetry_online) === "off";
+      }
+    }
+    return renderHandheld(resolveTheme(this._config!.theme, this._config!.colors), screen, kase, closed);
   }
 
   private _renderName(): TemplateResult {
@@ -673,7 +730,7 @@ export class NintendoSwitchCard extends LitElement {
         <div class="hero ${unavailable ? "unavailable" : ""}">
           ${useImg
             ? html`<img src=${image!} alt="Nintendo Switch" />`
-            : renderHandheld(resolveTheme(this._config!.theme, this._config!.colors), this._stockScreen(ents))}
+            : this._handheld(this._stockScreen(ents), ents, true)}
         </div>
         ${this._renderName()}
         ${this._renderStockState(ents, unavailable)}
@@ -686,8 +743,12 @@ export class NintendoSwitchCard extends LitElement {
 
   render() {
     if (!this._config || !this.hass) return nothing;
-    const ents = resolveEntities(this._config);
-    if (NintendoSwitchCard.isStock(this._config)) return this._renderStock(ents);
+    const resolved = resolveEntities(this._config);
+    const fw = this._config.firmware_entity ? this._stateOf(this._config.firmware_entity) : undefined;
+    if (NintendoSwitchCard.isStock(this._config, fw)) {
+      return this._renderStock({ ...resolved, ...(this._config.stock_entities ?? {}) } as ResolvedEntities);
+    }
+    const ents = resolved;
     const unavailable = this._isAnyEssentialUnavailable(ents);
     const compact = this._config.compact ? "compact" : "";
     return html`

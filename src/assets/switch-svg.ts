@@ -1,4 +1,5 @@
 import { svg, type SVGTemplateResult } from "lit";
+import { CASE_VIEWBOX, caseBehind, caseFront, type CaseLayout, type ResolvedCase } from "./case-svg";
 
 /** Console shape drawn by the card. */
 export type ConsoleModel = "standard" | "oled" | "lite" | "switch2";
@@ -318,7 +319,7 @@ function joyConDecorations(theme: ConsoleTheme): SVGTemplateResult[] {
   return out;
 }
 
-function renderJoyConModel(theme: ConsoleTheme, screen?: ScreenImage): SVGTemplateResult {
+function renderJoyConModel(theme: ConsoleTheme, screen?: ScreenImage, kase?: ResolvedCase, closed = false): SVGTemplateResult {
   const strokeL = shade(base(theme.left), -0.22);
   const strokeR = shade(base(theme.right), -0.22);
   const accentL = luminance(base(theme.left)) > 0.6 ? "#9aa2a6" : shade(base(theme.left), -0.55);
@@ -333,9 +334,21 @@ function renderJoyConModel(theme: ConsoleTheme, screen?: ScreenImage): SVGTempla
   const abxy = (x: number, y: number, t: string) => svg`
     <circle cx=${x} cy=${y} r="9.5" fill="url(#nscBtn)"/>
     <text x=${x} y=${y + 3.8} font-size="10" fill="#aaa" text-anchor="middle" font-weight="bold">${t}</text>`;
+  const layout: CaseLayout = {
+    x0: 1, x1: 1 + JC_W, top: TOP, bottom: BOTTOM, r: 30,
+    screen: { x: cx - panel.w / 2, y: cy - panel.h / 2, w: panel.w, h: panel.h },
+    sticks: [{ x: LX, y: 70, r: 20 }, { x: RX, y: 158, r: 20 }],
+    buttons: [
+      { x: LX, y: 133, r: 9 }, { x: LX, y: 183, r: 9 }, { x: LX - 25, y: 158, r: 9 }, { x: LX + 25, y: 158, r: 9 },
+      { x: RX, y: 45, r: 9.5 }, { x: RX + 25, y: 70, r: 9.5 }, { x: RX - 25, y: 70, r: 9.5 }, { x: RX, y: 95, r: 9.5 },
+      { x: RX - 18, y: 218, r: 8 },
+    ],
+    squares: [{ x: 58, y: 211, w: 15, h: 15 }],
+  };
   return svg`
-<svg viewBox=${VIEWBOX} xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-model=${theme.model}>
+<svg viewBox=${kase ? CASE_VIEWBOX : VIEWBOX} xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-model=${theme.model}>
   <defs>${shared(theme)}</defs>
+  ${kase ? caseBehind(layout, kase) : svg``}
   <ellipse cx="300" cy=${BOTTOM + 2} rx="285" ry="4" fill="#000" opacity="0.18"/>
   <!-- Tablet -->
   <rect class="body" x=${tablet.x - 4} y=${TOP} width=${tablet.w + 8} height=${H} rx="8" fill="url(#nscBody)"/>
@@ -368,10 +381,11 @@ function renderJoyConModel(theme: ConsoleTheme, screen?: ScreenImage): SVGTempla
   </g>
   <circle cx=${RX - 18} cy="218" r="8" fill="#0a0a0a"/>
   <circle cx=${RX - 18} cy="218" r="7" fill="none" stroke="#aaa" stroke-width="0.8" opacity="0.4"/>
+  ${kase ? caseFront(layout, kase, closed) : svg``}
 </svg>`;
 }
 
-function renderLite(theme: ConsoleTheme, screen?: ScreenImage): SVGTemplateResult {
+function renderLite(theme: ConsoleTheme, screen?: ScreenImage, kase?: ResolvedCase, closed = false): SVGTemplateResult {
   const btnL = theme.buttons_left ?? theme.buttons;
   const btnR = theme.buttons_right ?? theme.buttons;
   const btn = theme.buttons;
@@ -387,9 +401,20 @@ function renderLite(theme: ConsoleTheme, screen?: ScreenImage): SVGTemplateResul
   const face = (x: number, y: number, t: string) => svg`
     <circle cx=${x} cy=${y} r="9.5" fill=${btnR} stroke=${shade(btnR, -0.25)} stroke-width="1"/>
     <text x=${x} y=${y + 3.6} font-size="10" fill=${label(btnR)} text-anchor="middle" font-weight="bold">${t}</text>`;
+  const layout: CaseLayout = {
+    x0: x0, x1: 130, top: y0, bottom: y0 + h, r: 52,
+    screen: { x: 300 - 152.5, y: cy - 85.5, w: 305, h: 171 },
+    sticks: [{ x: 85, y: 72, r: 21 }, { x: 500, y: 160, r: 21 }],
+    buttons: [
+      { x: 515, y: 56, r: 9.5 }, { x: 537, y: 78, r: 9.5 }, { x: 493, y: 78, r: 9.5 }, { x: 515, y: 100, r: 9.5 },
+      { x: 490, y: 210, r: 7.5 },
+    ],
+    squares: [{ x: 96, y: 200, w: 13, h: 13 }, { x: 79, y: 132, w: 12, h: 44 }, { x: 63, y: 148, w: 44, h: 12 }],
+  };
   return svg`
-<svg viewBox=${VIEWBOX} xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-model="lite">
+<svg viewBox=${kase ? CASE_VIEWBOX : VIEWBOX} xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-model="lite">
   <defs>${shared(theme)}</defs>
+  ${kase ? caseBehind(layout, kase) : svg``}
   <ellipse cx="300" cy=${y0 + h + 3} rx="250" ry="4" fill="#000" opacity="0.18"/>
   <rect class="body" x=${x0} y=${y0} width=${w} height=${h} rx="52" fill=${theme.body} stroke=${stroke} stroke-width="1.5"/>
   <rect x=${x0} y=${y0} width=${w} height=${h} rx="52" fill="url(#nscShadeV)"/>
@@ -414,6 +439,7 @@ function renderLite(theme: ConsoleTheme, screen?: ScreenImage): SVGTemplateResul
   ${leaf
     ? svg`<path class="leaf" d="M 512 228 Q 512 202 540 194 Q 543 222 512 228 Z" fill="#ffffff" opacity="0.95"/>`
     : svg``}
+  ${kase ? caseFront(layout, kase, closed) : svg``}
 </svg>`;
 }
 
@@ -421,7 +447,7 @@ function renderLite(theme: ConsoleTheme, screen?: ScreenImage): SVGTemplateResul
  * Joy-Con 2 about 31 mm wide, 7.9" screen (175 x 98 mm, 385 x 216). The
  * Joy-Con 2 attach with magnets: no rail, a coloured connector on the inner
  * edge and a coloured ring under each stick. */
-function renderSwitch2(theme: ConsoleTheme, screen?: ScreenImage): SVGTemplateResult {
+function renderSwitch2(theme: ConsoleTheme, screen?: ScreenImage, kase?: ResolvedCase, closed = false): SVGTemplateResult {
   const W = 68;
   const R = 36;
   const L = `M ${1 + W} ${TOP} L ${1 + R} ${TOP} Q 1 ${TOP} 1 ${TOP + R} L 1 ${BOTTOM - R} Q 1 ${BOTTOM} ${1 + R} ${BOTTOM} L ${1 + W} ${BOTTOM} Z`;
@@ -448,9 +474,21 @@ function renderSwitch2(theme: ConsoleTheme, screen?: ScreenImage): SVGTemplateRe
   const triforce = (theme.decorations ?? []).includes("triforce");
   const tri = (x: number, y: number, s: number) => svg`
     <path d="M ${x} ${y - s} L ${x + s / 2} ${y} L ${x - s / 2} ${y} Z"/>`;
+  const layout: CaseLayout = {
+    x0: 1, x1: 1 + W, top: TOP, bottom: BOTTOM, r: R,
+    screen: { x: cx - panel.w / 2, y: cy - panel.h / 2, w: panel.w, h: panel.h },
+    sticks: [{ x: lx, y: 66, r: 19 }, { x: rx, y: 150, r: 19 }],
+    buttons: [
+      { x: lx, y: 128, r: 8 }, { x: lx, y: 172, r: 8 }, { x: lx - 22, y: 150, r: 8 }, { x: lx + 22, y: 150, r: 8 },
+      { x: rx, y: 48, r: 8.5 }, { x: rx + 21, y: 69, r: 8.5 }, { x: rx - 21, y: 69, r: 8.5 }, { x: rx, y: 90, r: 8.5 },
+      { x: rx - 12, y: 204, r: 7.5 }, { x: rx - 12, y: 228, r: 6.5 },
+    ],
+    squares: [{ x: lx + 6, y: 198, w: 13, h: 13 }],
+  };
   return svg`
-<svg viewBox=${VIEWBOX} xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-model="switch2">
+<svg viewBox=${kase ? CASE_VIEWBOX : VIEWBOX} xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-model="switch2">
   <defs>${shared(theme)}</defs>
+  ${kase ? caseBehind(layout, kase) : svg``}
   <ellipse cx="300" cy=${BOTTOM + 2} rx="290" ry="4" fill="#000" opacity="0.18"/>
   <!-- Tablet -->
   <rect class="body" x=${1 + W - 6} y=${TOP} width=${rx0 - 1 - W + 12} height=${H} rx="6" fill="url(#nscBody)"/>
@@ -484,6 +522,7 @@ function renderSwitch2(theme: ConsoleTheme, screen?: ScreenImage): SVGTemplateRe
   <circle cx=${rx - 12} cy="204" r="6.5" fill="none" stroke="#aaa" stroke-width="0.8" opacity="0.4"/>
   <circle class="c-button" cx=${rx - 12} cy="228" r="6.5" fill="url(#nscBtn)"/>
   <text x=${rx - 12} y="231" font-size="8" fill="#aaa" text-anchor="middle" font-weight="bold">C</text>
+  ${kase ? caseFront(layout, kase, closed) : svg``}
 </svg>`;
 }
 
@@ -520,10 +559,17 @@ function screenLayer(r: { x: number; y: number; w: number; h: number }, img?: Sc
 }
 
 /** Renders the handheld for a theme (preset plus overrides), optionally with a picture on the screen. */
-export function renderHandheld(theme: ConsoleTheme = THEMES[DEFAULT_THEME], screen?: ScreenImage): SVGTemplateResult {
-  if (theme.model === "lite") return renderLite(theme, screen);
-  if (theme.model === "switch2") return renderSwitch2(theme, screen);
-  return renderJoyConModel(theme, screen);
+export function renderHandheld(
+  theme: ConsoleTheme = THEMES[DEFAULT_THEME],
+  screen?: ScreenImage,
+  kase?: ResolvedCase,
+  closed = false
+): SVGTemplateResult {
+  // A closed cover hides the screen.
+  const shown = kase && closed ? undefined : screen;
+  if (theme.model === "lite") return renderLite(theme, shown, kase, closed);
+  if (theme.model === "switch2") return renderSwitch2(theme, shown, kase, closed);
+  return renderJoyConModel(theme, shown, kase, closed);
 }
 
 /** Default artwork (white OLED), kept for backwards compatibility. */

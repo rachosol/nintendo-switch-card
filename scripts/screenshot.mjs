@@ -2,6 +2,7 @@
 //   assets/card.png    the card (dark theme, Hyrule Warriors, charger off, placeholder game icon)
 //   assets/card-stock.png  stock-firmware mode (Switch 2, Zelda 40th theme, placeholder pictures)
 //   assets/themes.png  every console colour preset
+//   assets/cases.png   the case presets over several models
 // Usage: npm run build && npm run screenshot   (CHROME=/path/to/chrome to override)
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -116,6 +117,25 @@ const card=(cfg)=>{const c=document.createElement("nintendo-switch-card");c.setC
   const mode=document.body.dataset.mode;
   const rootEl=document.getElementById("root");
   if(mode==="stock"){const c=document.createElement("nintendo-switch-card");c.setConfig({type:"custom:nintendo-switch-card",name:"Nintendo Switch 2",theme:"switch2_zelda_40th",power_switch:"switch.charger_sw2",entities:${JSON.stringify(stockEntities)}});c.hass=hass;rootEl.appendChild(c);await c.updateComplete;}
+  else if(mode==="cases"){
+    const grid=document.createElement("div");grid.className="grid";rootEl.appendChild(grid);
+    const Z="savage_raven_fissiongrip_zelda";
+    const shots=[
+      ["switch2_zelda_40th",{preset:Z,cover:"open"},"Switch 2 · cover open"],
+      ["switch2_zelda_40th",{preset:Z,cover:"closed"},"Switch 2 · cover closed (off)"],
+      ["switch2_zelda_40th",{preset:Z,cover:"open",thumb_grips:true,button_caps:true},"Switch 2 · stick and button caps"],
+      ["oled_white",{preset:Z,cover:"open"},"OLED · cover open"],
+      ["standard_neon",{preset:Z,cover:"closed"},"Switch · cover closed"],
+      ["lite_gray",{preset:Z,cover:"open",thumb_grips:true},"Lite · stick caps"],
+    ];
+    let i=0;
+    for(const [t,k,label] of shots){
+      const c=card({theme:t,case:k});c.style.position="absolute";c.style.left="-9999px";document.body.appendChild(c);await c.updateComplete;
+      const svg=c.shadowRoot.querySelector(".hero svg").outerHTML.replace(/nsc(\\w+)/g,"nsc$1_"+(i++));
+      c.remove();
+      const tile=document.createElement("div");tile.className="tile";tile.innerHTML=svg+"<div>"+label+"</div>";grid.appendChild(tile);
+    }
+  }
   else if(mode==="card"){const c=card({power_switch:"switch.charger",game_icon_url:${JSON.stringify(GAME_ICON)}});rootEl.appendChild(c);await c.updateComplete;}
   else{
     const grid=document.createElement("div");grid.className="grid";rootEl.appendChild(grid);
@@ -149,3 +169,4 @@ function shoot(name, mode, width) {
 shoot("card", "card", 448);
 shoot("card-stock", "stock", 448);
 shoot("themes", "themes", 900);
+shoot("cases", "cases", 900);

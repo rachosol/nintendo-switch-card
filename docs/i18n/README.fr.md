@@ -47,6 +47,7 @@ Un port de [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-swit
 
 - **En-tête épuré :** état de charge et pourcentage de batterie, plus un bouton **Chargeur** facultatif (`power_switch`) dans le coin supérieur droit qui bascule la prise connectée alimentant le dock ou le chargeur.
 - **Mode firmware d'origine :** sans homebrew, la carte affiche ce que sait le contrôle parental de Nintendo : temps d'écran utilisé, restant et limite, la puissance de la prise, l'utilisateur actif avec son avatar, le jeu en cours avec son image à l'écran et les jeux joués aujourd'hui. Nécessite l'intégration officielle de Home Assistant ainsi que [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras). Voir [Firmware d'origine](#firmware-dorigine).
+- **Coques :** dessinez votre coque sur la console : bordure, grips, capuchons des sticks et des boutons, et un rabat avant fermé tant que la console est éteinte. Voir [Coques](#coques).
 - **Console aux proportions réelles :** la console est dessinée en SVG à l'échelle réelle (modèle original, modèle OLED, Lite et Switch 2).
 - **37 thèmes de couleur :** `theme` choisit une édition officielle ; `colors` remplace les Joy-Con `left` et `right`, le `body` et les `buttons` de la Lite par vos propres couleurs hexadécimales.
 - **Éditeur visuel :** le formulaire natif de Home Assistant (`ha-form`) modifie toutes les options sauf `stats`, `actions` et `notify_action`, qui restent en mode YAML.
@@ -90,8 +91,11 @@ Tout sauf `stats`, `actions` et `notify_action` peut être réglé depuis l'édi
 | Option | Type | Défaut | Description |
 | --- | --- | --- | --- |
 | `type` | chaîne | — | `custom:nintendo-switch-card` |
-| `mode` | chaîne | automatique | `telemetry` (homebrew) ou `stock` (firmware d'origine). Automatique : `stock` lorsque `entities.screen_time_used` est défini et qu'il n'y a pas de `battery_level`. |
+| `mode` | chaîne | automatique | `telemetry` (homebrew) ou `stock` (firmware d'origine). Automatique : `stock` lorsque `entities.screen_time_used` est défini et qu'il n'y a pas de `battery_level`. `auto` : suit `firmware_entity`. |
 | `time_format` | chaîne | profil de l'utilisateur | Firmware d'origine : horloge sur `"12"` ou `"24"` heures pour l'heure de la dernière synchronisation. |
+| `firmware_entity` | ID d’entité | — | Avec `mode: auto` : entité dont l’état est `stock` ou `cfw`. Voir [Détection automatique du firmware](#détection-automatique-du-firmware). |
+| `stock_entities` | table | — | Avec `mode: auto` : entités de la vue d’origine, utilisées tant que le firmware est celui d’origine. |
+| `case` | chaîne ou table | — | Coque dessinée sur la console (voir [Coques](#coques)). |
 | `entity` | chaîne | — | Préfixe d'entité, p. ex. `nintendo_switch`. Chaque clé d'entité se résout en `<domain>.<prefix>_<suffix>` (voir ci-dessous). |
 | `entities` | map | — | ID d'entité explicites par clé d'entité ; ils ont priorité sur le préfixe. |
 | `name` | chaîne | `Nintendo Switch` | Nom de la console affiché sur la carte. |
@@ -288,6 +292,89 @@ entities:
 ```
 
 Les ID d'entité dépendent du nom et de la langue de votre console : choisissez-les dans l'éditeur visuel ou dans **Paramètres → Appareils et services**.
+
+---
+
+## Coques
+
+`case` dessine une coque sur n’importe quel modèle sans changer les couleurs de la console. Des formes uniquement, sans logo.
+
+<p align="center"><img src="../../assets/cases.png" alt="La coque Savage Raven FissionGrip Zelda sur une Switch 2, une OLED, une Switch et une Lite" width="100%"></p>
+
+| Préréglage | Coque |
+| --- | --- |
+| `savage_raven_fissiongrip_zelda` | Savage Raven FissionGrip · The Legend of Zelda : bordure ambre, grips bleu-vert pailletés, rabat avant vert à nervures diagonales |
+
+| Clé | Défaut | Description |
+| --- | --- | --- |
+| `preset` | — | Nom du préréglage. `case: <préréglage>` est la forme courte. |
+| `cover` | `auto` | Rabat avant : `auto` (fermé tant que la console est éteinte : pas de télémétrie, ou pas d’utilisation en firmware d’origine), `open` ou `closed`. Un rabat fermé cache l’écran. |
+| `grips` | `true` | Grips derrière les coins inférieurs. |
+| `thumb_grips` | `false` | Capuchons sur les sticks. |
+| `button_caps` | `false` | Capuchons sur les boutons. |
+| `colors` | — | Couleurs hex : `bumper`, `grip`, `cover`, `caps`. |
+
+```yaml
+type: custom:nintendo-switch-card
+theme: switch2_zelda_40th
+case: savage_raven_fissiongrip_zelda
+# or, with options:
+# case:
+#   preset: savage_raven_fissiongrip_zelda
+#   cover: auto        # auto | open | closed
+#   grips: true
+#   thumb_grips: true
+#   button_caps: true
+#   colors: { caps: "#2f8f6b" }
+```
+
+### Détection automatique du firmware
+
+Une console qui démarre un firmware modifié et aussi son firmware d’origine peut utiliser une seule carte : `mode: auto` affiche la vue d’origine quand `firmware_entity` vaut `stock`, et la vue télémétrie sinon. Configurez les entités des deux vues.
+
+L’entité de firmware ne doit changer que sur une preuve positive. Une console éteinte n’envoie rien, et le silence ne signifie pas firmware d’origine. Un modèle à déclencheurs garde son dernier état ; ces deux signaux fonctionnent bien :
+
+- **Firmware modifié :** le compteur de pulsations du homebrew passe d’un nombre à un autre. Une valeur MQTT retenue après un redémarrage (`unknown` → valeur) ne compte pas.
+- **Firmware d’origine :** l’heure de la dernière synchronisation avec Nintendo avance. Un firmware modifié qui bloque les serveurs de Nintendo ne se synchronise jamais.
+
+```yaml
+template:
+  - triggers:
+      - trigger: state
+        entity_id: sensor.nintendo_switch_telemetry_heartbeat
+        id: cfw
+      - trigger: state
+        entity_id: sensor.switch_1_last_sync
+        id: stock
+    sensor:
+      - name: Switch 1 firmware
+        unique_id: switch_1_firmware
+        state: >-
+          {% set f = trigger.from_state.state if trigger.from_state else '' %}
+          {% set t = trigger.to_state.state if trigger.to_state else '' %}
+          {% if trigger.id == 'cfw' and f | is_number and t | is_number and f != t %}cfw
+          {% elif trigger.id == 'stock' and as_datetime(f, none) is not none
+               and as_datetime(t, none) is not none
+               and as_datetime(t, none) > as_datetime(f, none) %}stock
+          {% else %}{{ this.state }}{% endif %}
+```
+
+```yaml
+type: custom:nintendo-switch-card
+mode: auto
+firmware_entity: sensor.switch_1_firmware
+entity: nintendo_switch            # homebrew telemetry
+stock_entities:                    # stock firmware (Nintendo), used while stock
+  screen_time_used: sensor.switch_1_used_screen_time
+  screen_time_remaining: sensor.switch_1_screen_time_remaining
+  screen_time_limit: number.switch_1_max_screen_time_today
+  last_sync: sensor.switch_1_last_sync
+  game_running: binary_sensor.switch_1_game_running
+  in_use: binary_sensor.switch_1_in_use
+  current_game: sensor.switch_1_current_game
+  active_player: sensor.switch_1_active_player
+  games_today: sensor.switch_1_games_today
+```
 
 ---
 

@@ -47,6 +47,7 @@
 
 - **简洁的标题栏：** 显示充电状态和电量百分比，右上角还有一个可选的 **充电器** 按钮（`power_switch`），用于切换为底座或充电器供电的智能插座。
 - **原厂固件模式：** 无需自制软件，卡片即可显示 Nintendo 家长控制掌握的信息：已用、剩余和上限游戏时间，插座功率，带头像的当前用户，正在玩的游戏（其图片显示在屏幕上），以及今天玩过的游戏。需要 Home Assistant 官方集成以及 [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras)。见[原厂固件](#原厂固件)。
+- **保护壳：** 在主机上绘制你的保护壳：边框、握把、摇杆帽和按键帽，以及在主机关闭时合上的前盖。参见[保护壳](#保护壳)。
 - **真实比例的主机：** 主机以真实比例的 SVG 绘制（原版机型、OLED 机型、Lite 和 Switch 2）。
 - **37 种配色主题：** `theme` 选择一款官方版本；`colors` 可用自定义十六进制颜色覆盖 `left` 和 `right` Joy-Con、`body` 以及 Lite 的 `buttons`。
 - **可视化编辑器：** 使用 Home Assistant 自带的表单（`ha-form`）编辑除 `stats`、`actions` 和 `notify_action` 之外的所有选项，这三项仍需在 YAML 模式下设置。
@@ -90,8 +91,11 @@
 | 选项 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `type` | 字符串 | — | `custom:nintendo-switch-card` |
-| `mode` | 字符串 | 自动 | `telemetry`（自制软件）或 `stock`（原厂固件）。自动：设置了 `entities.screen_time_used` 且没有 `battery_level` 时为 `stock`。 |
+| `mode` | 字符串 | 自动 | `telemetry`（自制软件）或 `stock`（原厂固件）。自动：设置了 `entities.screen_time_used` 且没有 `battery_level` 时为 `stock`。 `auto`：跟随 `firmware_entity`。 |
 | `time_format` | 字符串 | 用户资料 | 原厂固件：上次同步时间使用 `"12"` 或 `"24"` 小时制。 |
+| `firmware_entity` | 实体 ID | — | 配合 `mode: auto`：状态为 `stock` 或 `cfw` 的实体。参见[自动识别固件](#自动识别固件)。 |
+| `stock_entities` | 映射 | — | 配合 `mode: auto`：原厂视图的实体，在原厂固件下使用。 |
+| `case` | 字符串或映射 | — | 绘制在主机上的保护壳（参见[保护壳](#保护壳)）。 |
 | `entity` | 字符串 | — | 实体前缀，例如 `nintendo_switch`。每个实体键解析为 `<domain>.<prefix>_<suffix>`（见下文）。 |
 | `entities` | 映射 | — | 按实体键指定的显式实体 ID，优先于前缀。 |
 | `name` | 字符串 | `Nintendo Switch` | 卡片上显示的主机名称。 |
@@ -288,6 +292,89 @@ entities:
 ```
 
 实体 ID 取决于主机的名称和语言：请在可视化编辑器中或在 **设置 → 设备与服务** 中选择。
+
+---
+
+## 保护壳
+
+`case` 可在任意机型上绘制保护壳，不改变主机配色。仅为图形，不含标志。
+
+<p align="center"><img src="../../assets/cases.png" alt="Savage Raven FissionGrip 塞尔达保护壳套在 Switch 2、OLED、Switch 和 Lite 上" width="100%"></p>
+
+| 预设 | 保护壳 |
+| --- | --- |
+| `savage_raven_fissiongrip_zelda` | Savage Raven FissionGrip · 塞尔达传说：琥珀色边框、带闪粉的青绿色握把、带斜向凸纹的绿色前盖 |
+
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `preset` | — | 预设名称。`case: <预设>` 为简写。 |
+| `cover` | `auto` | 前盖：`auto`（主机关闭时合上：无遥测数据，或原厂固件下未在使用）、`open` 或 `closed`。合上的前盖会遮住屏幕。 |
+| `grips` | `true` | 底角后方的握把。 |
+| `thumb_grips` | `false` | 摇杆帽。 |
+| `button_caps` | `false` | 按键帽。 |
+| `colors` | — | 十六进制颜色：`bumper`、`grip`、`cover`、`caps`。 |
+
+```yaml
+type: custom:nintendo-switch-card
+theme: switch2_zelda_40th
+case: savage_raven_fissiongrip_zelda
+# or, with options:
+# case:
+#   preset: savage_raven_fissiongrip_zelda
+#   cover: auto        # auto | open | closed
+#   grips: true
+#   thumb_grips: true
+#   button_caps: true
+#   colors: { caps: "#2f8f6b" }
+```
+
+### 自动识别固件
+
+同时启动自制固件和原厂固件的主机可以只用一张卡片：当 `firmware_entity` 为 `stock` 时，`mode: auto` 显示原厂视图，否则显示遥测视图。请配置两种视图的实体。
+
+固件实体只应在有正面证据时改变。关机的主机什么也不发送，沉默并不代表原厂固件。基于触发器的模板会保留上一次的状态；以下两个信号很可靠：
+
+- **自制固件：** 自制软件的心跳计数器从一个数字变为另一个数字。重启后 MQTT 保留的值（`unknown` → 值）不算。
+- **原厂固件：** 与任天堂最后同步的时间向前推进。屏蔽任天堂服务器的自制固件永远不会同步。
+
+```yaml
+template:
+  - triggers:
+      - trigger: state
+        entity_id: sensor.nintendo_switch_telemetry_heartbeat
+        id: cfw
+      - trigger: state
+        entity_id: sensor.switch_1_last_sync
+        id: stock
+    sensor:
+      - name: Switch 1 firmware
+        unique_id: switch_1_firmware
+        state: >-
+          {% set f = trigger.from_state.state if trigger.from_state else '' %}
+          {% set t = trigger.to_state.state if trigger.to_state else '' %}
+          {% if trigger.id == 'cfw' and f | is_number and t | is_number and f != t %}cfw
+          {% elif trigger.id == 'stock' and as_datetime(f, none) is not none
+               and as_datetime(t, none) is not none
+               and as_datetime(t, none) > as_datetime(f, none) %}stock
+          {% else %}{{ this.state }}{% endif %}
+```
+
+```yaml
+type: custom:nintendo-switch-card
+mode: auto
+firmware_entity: sensor.switch_1_firmware
+entity: nintendo_switch            # homebrew telemetry
+stock_entities:                    # stock firmware (Nintendo), used while stock
+  screen_time_used: sensor.switch_1_used_screen_time
+  screen_time_remaining: sensor.switch_1_screen_time_remaining
+  screen_time_limit: number.switch_1_max_screen_time_today
+  last_sync: sensor.switch_1_last_sync
+  game_running: binary_sensor.switch_1_game_running
+  in_use: binary_sensor.switch_1_in_use
+  current_game: sensor.switch_1_current_game
+  active_player: sensor.switch_1_active_player
+  games_today: sensor.switch_1_games_today
+```
 
 ---
 

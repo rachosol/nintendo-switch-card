@@ -47,6 +47,7 @@ Hudson Brendon による [Nintendo Switch Card](https://github.com/hudsonbrendon
 
 - **すっきりしたヘッダー：** 充電状態とバッテリー残量（%）に加え、右上に任意の **充電器** ボタン（`power_switch`）を表示でき、ドックや充電器に給電するスマートプラグを切り替えられます。
 - **純正ファームウェアモード：** 自作ソフトなしでも、Nintendo のみまもり機能が把握している情報を表示します：使用済み・残り・上限のプレイ時間、プラグの電力、アバター付きのアクティブなユーザー、画面に画像が表示されるプレイ中のゲーム、今日遊んだゲーム。Home Assistant の公式インテグレーションと [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras) が必要です。[純正ファームウェア](#純正ファームウェア)を参照。
+- **ケース：** 本体にケースを重ねて描きます：バンパー、グリップ、スティックとボタンのカバー、本体がオフの間は閉じるフロントカバー。[ケース](#ケース)を参照。
 - **実寸比率の本体：** 本体は実寸スケールの SVG で描画されます（初代モデル、有機ELモデル、Lite、Switch 2）。
 - **37 種類のカラーテーマ：** `theme` で公式エディションを選択し、`colors` で `left`・`right` の Joy-Con、`body`、Lite の `buttons` を任意の 16 進カラーで上書きできます。
 - **ビジュアルエディター：** Home Assistant 標準のフォーム（`ha-form`）で、`stats`・`actions`・`notify_action` を除くすべてのオプションを編集できます。これら 3 つは YAML モードで設定します。
@@ -90,8 +91,11 @@ Hudson Brendon による [Nintendo Switch Card](https://github.com/hudsonbrendon
 | オプション | 型 | デフォルト | 説明 |
 | --- | --- | --- | --- |
 | `type` | 文字列 | — | `custom:nintendo-switch-card` |
-| `mode` | 文字列 | 自動 | `telemetry`（自作ソフト）または `stock`（純正ファームウェア）。自動：`entities.screen_time_used` が設定され、`battery_level` がない場合は `stock`。 |
+| `mode` | 文字列 | 自動 | `telemetry`（自作ソフト）または `stock`（純正ファームウェア）。自動：`entities.screen_time_used` が設定され、`battery_level` がない場合は `stock`。 `auto`：`firmware_entity` に従います。 |
 | `time_format` | 文字列 | ユーザープロフィール | 純正ファームウェア：最終同期時刻を `"12"` 時間制または `"24"` 時間制で表示。 |
+| `firmware_entity` | エンティティ ID | — | `mode: auto` 用：状態が `stock` または `cfw` のエンティティ。[ファームウェアの自動判定](#ファームウェアの自動判定)を参照。 |
+| `stock_entities` | マップ | — | `mode: auto` 用：純正ビューのエンティティ。純正ファームウェアの間に使います。 |
+| `case` | 文字列またはマップ | — | 本体に重ねて描くケース（[ケース](#ケース)を参照）。 |
 | `entity` | 文字列 | — | エンティティのプレフィックス（例：`nintendo_switch`）。各エンティティキーは `<domain>.<prefix>_<suffix>` に解決されます（下記参照）。 |
 | `entities` | マップ | — | エンティティキーごとの明示的なエンティティ ID。プレフィックスより優先されます。 |
 | `name` | 文字列 | `Nintendo Switch` | カードに表示する本体名。 |
@@ -288,6 +292,89 @@ entities:
 ```
 
 エンティティ ID は本体の名前と言語によって異なります。ビジュアルエディター、または **設定 → デバイスとサービス** で選択してください。
+
+---
+
+## ケース
+
+`case` は本体の配色を変えずに、どのモデルにもケースを描きます。図形のみで、ロゴは描きません。
+
+<p align="center"><img src="../../assets/cases.png" alt="Switch 2、有機ELモデル、Switch、Lite に重ねた Savage Raven FissionGrip ゼルダのケース" width="100%"></p>
+
+| プリセット | ケース |
+| --- | --- |
+| `savage_raven_fissiongrip_zelda` | Savage Raven FissionGrip · ゼルダの伝説：琥珀色のバンパー、ラメ入りの青緑のグリップ、斜めのリブが入った緑のフロントカバー |
+
+| キー | 既定値 | 説明 |
+| --- | --- | --- |
+| `preset` | — | プリセット名。`case: <プリセット>` は短縮形です。 |
+| `cover` | `auto` | フロントカバー：`auto`（本体がオフの間は閉じる：テレメトリーなし、または純正ファームウェアで未使用）、`open`、`closed`。閉じたカバーは画面を隠します。 |
+| `grips` | `true` | 下側の角の後ろにあるグリップ。 |
+| `thumb_grips` | `false` | スティックのカバー。 |
+| `button_caps` | `false` | ボタンのカバー。 |
+| `colors` | — | 16 進カラー：`bumper`、`grip`、`cover`、`caps`。 |
+
+```yaml
+type: custom:nintendo-switch-card
+theme: switch2_zelda_40th
+case: savage_raven_fissiongrip_zelda
+# or, with options:
+# case:
+#   preset: savage_raven_fissiongrip_zelda
+#   cover: auto        # auto | open | closed
+#   grips: true
+#   thumb_grips: true
+#   button_caps: true
+#   colors: { caps: "#2f8f6b" }
+```
+
+### ファームウェアの自動判定
+
+カスタムファームウェアと純正ファームウェアの両方で起動する本体は、1 枚のカードで済みます：`firmware_entity` が `stock` の間は `mode: auto` が純正ビューを、それ以外はテレメトリービューを表示します。両方のビューのエンティティを設定してください。
+
+ファームウェアのエンティティは、確かな根拠があるときだけ変わるようにします。電源が切れた本体は何も送らず、無通信は純正ファームウェアを意味しません。トリガー型テンプレートは最後の状態を保持します。次の 2 つのシグナルが有効です：
+
+- **カスタムファームウェア：** 自作ソフトのハートビートカウンターがある数値から別の数値へ変わる。再起動後に MQTT が保持していた値（`unknown` → 値）は数えません。
+- **純正ファームウェア：** Nintendo との最終同期時刻が進む。Nintendo のサーバーをブロックするカスタムファームウェアは同期しません。
+
+```yaml
+template:
+  - triggers:
+      - trigger: state
+        entity_id: sensor.nintendo_switch_telemetry_heartbeat
+        id: cfw
+      - trigger: state
+        entity_id: sensor.switch_1_last_sync
+        id: stock
+    sensor:
+      - name: Switch 1 firmware
+        unique_id: switch_1_firmware
+        state: >-
+          {% set f = trigger.from_state.state if trigger.from_state else '' %}
+          {% set t = trigger.to_state.state if trigger.to_state else '' %}
+          {% if trigger.id == 'cfw' and f | is_number and t | is_number and f != t %}cfw
+          {% elif trigger.id == 'stock' and as_datetime(f, none) is not none
+               and as_datetime(t, none) is not none
+               and as_datetime(t, none) > as_datetime(f, none) %}stock
+          {% else %}{{ this.state }}{% endif %}
+```
+
+```yaml
+type: custom:nintendo-switch-card
+mode: auto
+firmware_entity: sensor.switch_1_firmware
+entity: nintendo_switch            # homebrew telemetry
+stock_entities:                    # stock firmware (Nintendo), used while stock
+  screen_time_used: sensor.switch_1_used_screen_time
+  screen_time_remaining: sensor.switch_1_screen_time_remaining
+  screen_time_limit: number.switch_1_max_screen_time_today
+  last_sync: sensor.switch_1_last_sync
+  game_running: binary_sensor.switch_1_game_running
+  in_use: binary_sensor.switch_1_in_use
+  current_game: sensor.switch_1_current_game
+  active_player: sensor.switch_1_active_player
+  games_today: sensor.switch_1_games_today
+```
 
 ---
 

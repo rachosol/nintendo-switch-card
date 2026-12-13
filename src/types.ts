@@ -1,4 +1,5 @@
 import type { EntityKey } from "./const";
+import type { CaseConfig } from "./assets/case-svg";
 
 export interface StatConfig {
   entity: string;
@@ -34,8 +35,20 @@ export interface NintendoSwitchCardConfig {
    * `telemetry` (homebrew: battery, temperature...) or `stock` (stock firmware:
    * Nintendo parental controls screen time, user and games). Default: `stock`
    * when there is no battery entity and `entities.screen_time_used` is set.
+   * `auto` follows `firmware_entity`: its state `stock` shows the stock view,
+   * anything else the telemetry view (configure the entities of both).
    */
-  mode?: "telemetry" | "stock";
+  mode?: "telemetry" | "stock" | "auto";
+  /** With `mode: auto`: an entity whose state is `stock` or `cfw` (custom firmware). */
+  firmware_entity?: string;
+  /** With `mode: auto`: entities of the stock view; they replace `entities` while the firmware is stock. */
+  stock_entities?: Partial<Record<EntityKey, string>>;
+  /**
+   * Case drawn over the console: a preset name from CASES, or a mapping with
+   * `preset`, `cover` (auto/open/closed), `grips`, `thumb_grips`, `button_caps`
+   * and `colors` (bumper/grip/cover/caps).
+   */
+  case?: string | CaseConfig;
   /** Clock of the last-sync time: "12" or "24" hours. Default: the user's Home Assistant profile. */
   time_format?: "12" | "24";
   entity?: string;

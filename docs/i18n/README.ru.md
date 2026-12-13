@@ -47,6 +47,7 @@
 
 - **Аккуратный заголовок:** состояние зарядки и процент батареи, а также необязательная кнопка **Зарядное устройство** (`power_switch`) в правом верхнем углу, которая переключает умную розетку, питающую док-станцию или зарядное устройство.
 - **Режим стоковой прошивки:** без homebrew карточка показывает то, что известно родительскому контролю Nintendo: использованное и оставшееся экранное время и лимит, мощность розетки, активного пользователя с аватаром, текущую игру с её изображением на экране и игры, сыгранные сегодня. Нужны официальная интеграция Home Assistant и [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras). См. [Стоковая прошивка](#стоковая-прошивка).
+- **Чехлы:** рисует ваш чехол поверх консоли: бампер, рукоятки, накладки на стики и кнопки и переднюю крышку, закрытую, пока консоль выключена. См. [Чехлы](#чехлы).
 - **Консоль в реальных пропорциях:** консоль рисуется в SVG в реальном масштабе (оригинальная модель, модель OLED, Lite и Switch 2).
 - **37 цветовых тем:** `theme` выбирает официальное издание; `colors` заменяет Joy-Con `left` и `right`, `body` и `buttons` у Lite вашими собственными hex-цветами.
 - **Визуальный редактор:** штатная форма Home Assistant (`ha-form`) редактирует все параметры, кроме `stats`, `actions` и `notify_action`, которые остаются в режиме YAML.
@@ -90,8 +91,11 @@
 | Параметр | Тип | По умолчанию | Описание |
 | --- | --- | --- | --- |
 | `type` | строка | — | `custom:nintendo-switch-card` |
-| `mode` | строка | автоматически | `telemetry` (homebrew) или `stock` (стоковая прошивка). Автоматически: `stock`, если задан `entities.screen_time_used` и нет `battery_level`. |
+| `mode` | строка | автоматически | `telemetry` (homebrew) или `stock` (стоковая прошивка). Автоматически: `stock`, если задан `entities.screen_time_used` и нет `battery_level`. `auto`: следует за `firmware_entity`. |
 | `time_format` | строка | профиль пользователя | Стоковая прошивка: `"12"`- или `"24"`-часовой формат времени последней синхронизации. |
+| `firmware_entity` | ID объекта | — | С `mode: auto`: объект с состоянием `stock` или `cfw`. См. [Автоопределение прошивки](#автоопределение-прошивки). |
+| `stock_entities` | словарь | — | С `mode: auto`: объекты оригинального вида, используются, пока работает оригинальная прошивка. |
+| `case` | строка или словарь | — | Чехол поверх консоли (см. [Чехлы](#чехлы)). |
 | `entity` | строка | — | Префикс сущностей, например `nintendo_switch`. Каждый ключ сущности разрешается в `<domain>.<prefix>_<suffix>` (см. ниже). |
 | `entities` | словарь | — | Явные ID сущностей для каждого ключа; имеют приоритет над префиксом. |
 | `name` | строка | `Nintendo Switch` | Название консоли на карточке. |
@@ -288,6 +292,89 @@ entities:
 ```
 
 ID сущностей зависят от имени и языка вашей консоли: выберите их в визуальном редакторе или в **Настройки → Устройства и службы**.
+
+---
+
+## Чехлы
+
+`case` рисует чехол поверх любой модели, не меняя цвета консоли. Только фигуры, без логотипов.
+
+<p align="center"><img src="../../assets/cases.png" alt="Чехол Savage Raven FissionGrip Zelda на Switch 2, OLED, Switch и Lite" width="100%"></p>
+
+| Пресет | Чехол |
+| --- | --- |
+| `savage_raven_fissiongrip_zelda` | Savage Raven FissionGrip · The Legend of Zelda: янтарный бампер, сине-зелёные рукоятки с блёстками, зелёная передняя крышка с диагональными рёбрами |
+
+| Ключ | По умолчанию | Описание |
+| --- | --- | --- |
+| `preset` | — | Имя пресета. `case: <пресет>` — краткая форма. |
+| `cover` | `auto` | Передняя крышка: `auto` (закрыта, пока консоль выключена: нет телеметрии или не используется на оригинальной прошивке), `open` или `closed`. Закрытая крышка скрывает экран. |
+| `grips` | `true` | Рукоятки за нижними углами. |
+| `thumb_grips` | `false` | Накладки на стики. |
+| `button_caps` | `false` | Накладки на кнопки. |
+| `colors` | — | Цвета hex: `bumper`, `grip`, `cover`, `caps`. |
+
+```yaml
+type: custom:nintendo-switch-card
+theme: switch2_zelda_40th
+case: savage_raven_fissiongrip_zelda
+# or, with options:
+# case:
+#   preset: savage_raven_fissiongrip_zelda
+#   cover: auto        # auto | open | closed
+#   grips: true
+#   thumb_grips: true
+#   button_caps: true
+#   colors: { caps: "#2f8f6b" }
+```
+
+### Автоопределение прошивки
+
+Консоли, которая загружает и модифицированную, и оригинальную прошивку, хватит одной карточки: `mode: auto` показывает оригинальный вид, пока `firmware_entity` равен `stock`, иначе — вид телеметрии. Настройте объекты обоих видов.
+
+Объект прошивки должен меняться только при положительном признаке. Выключенная консоль ничего не отправляет, и тишина не означает оригинальную прошивку. Шаблон с триггерами сохраняет последнее состояние; хорошо работают два сигнала:
+
+- **Модифицированная прошивка:** счётчик пульса homebrew меняется с одного числа на другое. Сохранённое значение MQTT после перезапуска (`unknown` → значение) не считается.
+- **Оригинальная прошивка:** время последней синхронизации с Nintendo сдвигается вперёд. Модифицированная прошивка, блокирующая серверы Nintendo, никогда не синхронизируется.
+
+```yaml
+template:
+  - triggers:
+      - trigger: state
+        entity_id: sensor.nintendo_switch_telemetry_heartbeat
+        id: cfw
+      - trigger: state
+        entity_id: sensor.switch_1_last_sync
+        id: stock
+    sensor:
+      - name: Switch 1 firmware
+        unique_id: switch_1_firmware
+        state: >-
+          {% set f = trigger.from_state.state if trigger.from_state else '' %}
+          {% set t = trigger.to_state.state if trigger.to_state else '' %}
+          {% if trigger.id == 'cfw' and f | is_number and t | is_number and f != t %}cfw
+          {% elif trigger.id == 'stock' and as_datetime(f, none) is not none
+               and as_datetime(t, none) is not none
+               and as_datetime(t, none) > as_datetime(f, none) %}stock
+          {% else %}{{ this.state }}{% endif %}
+```
+
+```yaml
+type: custom:nintendo-switch-card
+mode: auto
+firmware_entity: sensor.switch_1_firmware
+entity: nintendo_switch            # homebrew telemetry
+stock_entities:                    # stock firmware (Nintendo), used while stock
+  screen_time_used: sensor.switch_1_used_screen_time
+  screen_time_remaining: sensor.switch_1_screen_time_remaining
+  screen_time_limit: number.switch_1_max_screen_time_today
+  last_sync: sensor.switch_1_last_sync
+  game_running: binary_sensor.switch_1_game_running
+  in_use: binary_sensor.switch_1_in_use
+  current_game: sensor.switch_1_current_game
+  active_player: sensor.switch_1_active_player
+  games_today: sensor.switch_1_games_today
+```
 
 ---
 

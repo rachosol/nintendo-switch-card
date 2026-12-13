@@ -47,6 +47,7 @@ A port of [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-switc
 
 - **Clean header:** charging state and battery percentage, plus an optional **Charger** button (`power_switch`) in the top-right corner that toggles the smart plug feeding the dock or charger.
 - **Stock firmware mode:** without homebrew, the card shows what Nintendo's parental controls know: screen time used, remaining and limit, the plug power, the active user with their avatar, the game being played with its picture on the screen, and the games played today. It needs the official Home Assistant integration plus [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras). See [Stock Firmware](#stock-firmware).
+- **Cases:** draw your case over the console: bumper, grips, stick and button caps, and a front cover that closes while the console is off. See [Cases](#cases).
 - **Console at real proportions:** the console is drawn as an SVG at real scale (original model, OLED model, Lite and Switch 2).
 - **37 colour themes:** `theme` picks an official edition; `colors` overrides the `left` and `right` Joy-Con, the `body` and the Lite `buttons` with your own hex colours.
 - **Visual editor:** Home Assistant's own form (`ha-form`) edits every option except `stats`, `actions` and `notify_action`, which stay in YAML mode.
@@ -90,8 +91,11 @@ Everything except `stats`, `actions` and `notify_action` can be set from the vis
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `type` | string | — | `custom:nintendo-switch-card` |
-| `mode` | string | automatic | `telemetry` (homebrew) or `stock` (stock firmware). Automatic: `stock` when `entities.screen_time_used` is set and there is no `battery_level`. |
+| `mode` | string | automatic | `telemetry` (homebrew) or `stock` (stock firmware). Automatic: `stock` when `entities.screen_time_used` is set and there is no `battery_level`. `auto`: follows `firmware_entity`. |
 | `time_format` | string | user profile | Stock firmware: `"12"` or `"24"` hour clock for the last-sync time. |
+| `firmware_entity` | entity ID | — | With `mode: auto`: an entity whose state is `stock` or `cfw`. See [Automatic firmware detection](#automatic-firmware-detection). |
+| `stock_entities` | map | — | With `mode: auto`: entities of the stock view, used while the firmware is stock. |
+| `case` | string or map | — | Case drawn over the console (see [Cases](#cases)). |
 | `entity` | string | — | Entity prefix, e.g. `nintendo_switch`. Each entity key resolves to `<domain>.<prefix>_<suffix>` (see below). |
 | `entities` | map | — | Explicit entity IDs per entity key; they take priority over the prefix. |
 | `name` | string | `Nintendo Switch` | Console name shown on the card. |
@@ -288,6 +292,89 @@ entities:
 ```
 
 The entity IDs depend on your console name and language: pick them in the visual editor or under **Settings → Devices & services**.
+
+---
+
+## Cases
+
+`case` draws a case over any model without changing the console colours. Shapes only: no logos.
+
+<p align="center"><img src="assets/cases.png" alt="The Savage Raven FissionGrip Zelda case over a Switch 2, an OLED, a Switch and a Lite" width="100%"></p>
+
+| Preset | Case |
+| --- | --- |
+| `savage_raven_fissiongrip_zelda` | Savage Raven FissionGrip · The Legend of Zelda: amber bumper, glittery teal grips, green front cover with diagonal ribs |
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `preset` | — | Preset name. `case: <preset>` is the short form. |
+| `cover` | `auto` | Front cover: `auto` (closed while the console is off: no telemetry, or not in use on stock firmware), `open` or `closed`. A closed cover hides the screen. |
+| `grips` | `true` | Grips behind the bottom corners. |
+| `thumb_grips` | `false` | Caps on the sticks. |
+| `button_caps` | `false` | Caps on the buttons. |
+| `colors` | — | Hex overrides: `bumper`, `grip`, `cover`, `caps`. |
+
+```yaml
+type: custom:nintendo-switch-card
+theme: switch2_zelda_40th
+case: savage_raven_fissiongrip_zelda
+# or, with options:
+# case:
+#   preset: savage_raven_fissiongrip_zelda
+#   cover: auto        # auto | open | closed
+#   grips: true
+#   thumb_grips: true
+#   button_caps: true
+#   colors: { caps: "#2f8f6b" }
+```
+
+### Automatic firmware detection
+
+A console that boots both a custom firmware and its original firmware can use one card for both: `mode: auto` shows the stock view while `firmware_entity` is `stock`, and the telemetry view otherwise. Configure the entities of both views.
+
+The firmware entity must change only on positive evidence. A console that is off sends nothing, and silence does not mean stock firmware. A trigger-based template keeps its last state, and two signals work well:
+
+- **Custom firmware:** the homebrew heartbeat counter moves between two numbers. A retained MQTT value after a restart (`unknown` → value) does not count.
+- **Stock firmware:** Nintendo's last-sync time moves forward. A custom firmware that blocks Nintendo's servers never syncs.
+
+```yaml
+template:
+  - triggers:
+      - trigger: state
+        entity_id: sensor.nintendo_switch_telemetry_heartbeat
+        id: cfw
+      - trigger: state
+        entity_id: sensor.switch_1_last_sync
+        id: stock
+    sensor:
+      - name: Switch 1 firmware
+        unique_id: switch_1_firmware
+        state: >-
+          {% set f = trigger.from_state.state if trigger.from_state else '' %}
+          {% set t = trigger.to_state.state if trigger.to_state else '' %}
+          {% if trigger.id == 'cfw' and f | is_number and t | is_number and f != t %}cfw
+          {% elif trigger.id == 'stock' and as_datetime(f, none) is not none
+               and as_datetime(t, none) is not none
+               and as_datetime(t, none) > as_datetime(f, none) %}stock
+          {% else %}{{ this.state }}{% endif %}
+```
+
+```yaml
+type: custom:nintendo-switch-card
+mode: auto
+firmware_entity: sensor.switch_1_firmware
+entity: nintendo_switch            # homebrew telemetry
+stock_entities:                    # stock firmware (Nintendo), used while stock
+  screen_time_used: sensor.switch_1_used_screen_time
+  screen_time_remaining: sensor.switch_1_screen_time_remaining
+  screen_time_limit: number.switch_1_max_screen_time_today
+  last_sync: sensor.switch_1_last_sync
+  game_running: binary_sensor.switch_1_game_running
+  in_use: binary_sensor.switch_1_in_use
+  current_game: sensor.switch_1_current_game
+  active_player: sensor.switch_1_active_player
+  games_today: sensor.switch_1_games_today
+```
 
 ---
 
