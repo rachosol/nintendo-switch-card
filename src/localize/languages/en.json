@@ -70,5 +70,18 @@
     "image": "Image URL instead of the drawing (optional)",
     "yaml_only": "Stats, actions and notify_action are edited in YAML mode.",
     "loading": "Loading the editor… If it does not appear, use YAML mode."
+  },
+  "stock": {
+    "screen_time_title": "Screen time",
+    "used": "Used today",
+    "remaining": "Remaining",
+    "limit": "Daily limit",
+    "power": "Plug power",
+    "last_sync": "Last sync",
+    "games_today": "Played today",
+    "not_playing": "Not playing",
+    "last_game": "Last",
+    "in_use": "In use",
+    "playing_as": "Playing"
   }
 }

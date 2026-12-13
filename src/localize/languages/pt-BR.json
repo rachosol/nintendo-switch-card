@@ -70,5 +70,18 @@
     "image": "URL de imagem em vez do desenho (opcional)",
     "yaml_only": "Métricas, ações e notify_action são editadas no modo YAML.",
     "loading": "Carregando o editor… Se não aparecer, use o modo YAML."
+  },
+  "stock": {
+    "screen_time_title": "Tempo de tela",
+    "used": "Usado hoje",
+    "remaining": "Restante",
+    "limit": "Limite diário",
+    "power": "Consumo da tomada",
+    "last_sync": "Última sincronização",
+    "games_today": "Jogado hoje",
+    "not_playing": "Sem jogar",
+    "last_game": "Último",
+    "in_use": "Em uso",
+    "playing_as": "Jogando"
   }
 }

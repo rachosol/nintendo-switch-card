@@ -30,6 +30,14 @@ export interface NotifyAction {
 
 export interface NintendoSwitchCardConfig {
   type: string;
+  /**
+   * `telemetry` (homebrew: battery, temperature...) or `stock` (stock firmware:
+   * Nintendo parental controls screen time, user and games). Default: `stock`
+   * when there is no battery entity and `entities.screen_time_used` is set.
+   */
+  mode?: "telemetry" | "stock";
+  /** Clock of the last-sync time: "12" or "24" hours. Default: the user's Home Assistant profile. */
+  time_format?: "12" | "24";
   entity?: string;
   entities?: Partial<Record<EntityKey, string>>;
   name?: string;

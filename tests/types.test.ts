@@ -31,8 +31,17 @@ describe("types", () => {
       player_count: "sensor.x_player_count",
       telemetry_heartbeat: "sensor.x_telemetry_heartbeat",
       telemetry_online: "binary_sensor.x_telemetry_online",
+      in_use: "binary_sensor.x_in_use",
+      last_game: "sensor.x_last_game",
+      active_player: "sensor.x_active_player",
+      games_today: "sensor.x_games_today",
+      screen_time_used: "sensor.x_screen_time_used",
+      screen_time_remaining: "sensor.x_screen_time_remaining",
+      screen_time_limit: "number.x_screen_time_limit",
+      last_sync: "sensor.x_last_sync",
+      plug_power: "sensor.x_plug_power",
     };
-    expect(Object.keys(r).length).toBe(16);
+    expect(Object.keys(r).length).toBe(25);
   });
 
   it("StateLine has text and color", () => {

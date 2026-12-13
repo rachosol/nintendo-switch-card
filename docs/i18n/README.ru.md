@@ -4,7 +4,7 @@
 
 # Nintendo Switch Card
 
-**Карточка Lovelace для Home Assistant для Nintendo Switch, передающей данные по MQTT.**
+**Карточка Lovelace для Home Assistant для Nintendo Switch или Switch 2: телеметрия homebrew по MQTT или стоковая прошивка через родительский контроль Nintendo.**
 
 [![Home Assistant 2024.1+](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-41BDF5?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz/)
@@ -26,13 +26,17 @@
 
 <table>
   <tr>
-    <td align="center" width="40%">
+    <td align="center" width="30%">
       <img src="../../assets/card.png" alt="Карточка с состоянием зарядки, телеметрией, кнопкой зарядного устройства, текущей игрой и строкой батареи" width="100%"><br/>
-      <sub><strong>Карточка</strong><br/>Состояние зарядки, телеметрия и кнопка зарядного устройства в заголовке, консоль со значком игры, текущая игра и строка батареи</sub>
+      <sub><strong>Телеметрия homebrew</strong><br/>Состояние зарядки, телеметрия и кнопка зарядного устройства в заголовке, консоль со значком игры, текущая игра и строка батареи</sub>
     </td>
-    <td align="center" width="60%">
-      <img src="../../assets/themes.png" alt="Все 33 цветовые темы консоли" width="100%"><br/>
-      <sub><strong>Цвета консоли</strong><br/>Все 33 темы: оригинальная модель, модель OLED и Lite</sub>
+    <td align="center" width="30%">
+      <img src="../../assets/card-stock.png" alt="Режим стоковой прошивки на Switch 2: последняя синхронизация, активный пользователь, игра на экране, экранное время и игры, сыгранные сегодня" width="100%"><br/>
+      <sub><strong>Стоковая прошивка</strong><br/>Switch 2 (тема к 40-летию Zelda): последняя синхронизация, активный пользователь, игра на экране, экранное время и игры, сыгранные сегодня</sub>
+    </td>
+    <td align="center" width="40%">
+      <img src="../../assets/themes.png" alt="Все 37 цветовых тем консоли" width="100%"><br/>
+      <sub><strong>Цвета консоли</strong><br/>Все 37 тем: оригинальная модель, модель OLED, Lite и Switch 2</sub>
     </td>
   </tr>
 </table>
@@ -42,8 +46,9 @@
 ## Основные возможности
 
 - **Аккуратный заголовок:** состояние зарядки и процент батареи, а также необязательная кнопка **Зарядное устройство** (`power_switch`) в правом верхнем углу, которая переключает умную розетку, питающую док-станцию или зарядное устройство.
-- **Консоль в реальных пропорциях:** консоль рисуется в SVG в реальном масштабе (оригинальная модель, модель OLED и Lite).
-- **33 цветовые темы:** `theme` выбирает официальное издание; `colors` заменяет Joy-Con `left` и `right`, `body` и `buttons` у Lite вашими собственными hex-цветами.
+- **Режим стоковой прошивки:** без homebrew карточка показывает то, что известно родительскому контролю Nintendo: использованное и оставшееся экранное время и лимит, мощность розетки, активного пользователя с аватаром, текущую игру с её изображением на экране и игры, сыгранные сегодня. Нужны официальная интеграция Home Assistant и [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras). См. [Стоковая прошивка](#стоковая-прошивка).
+- **Консоль в реальных пропорциях:** консоль рисуется в SVG в реальном масштабе (оригинальная модель, модель OLED, Lite и Switch 2).
+- **37 цветовых тем:** `theme` выбирает официальное издание; `colors` заменяет Joy-Con `left` и `right`, `body` и `buttons` у Lite вашими собственными hex-цветами.
 - **Визуальный редактор:** штатная форма Home Assistant (`ha-form`) редактирует все параметры, кроме `stats`, `actions` и `notify_action`, которые остаются в режиме YAML.
 - **Значок игры на экране:** `game_icon_url` рисует значок запущенной игры на экране консоли, как плитку в меню HOME; игры без значка оставляют экран пустым.
 - **Каталог игр в Home Assistant:** удерживайте текущую игру, чтобы дать имя homebrew, порту или неизвестному тайтлу либо исправить имя, не извлекая SD-карту. Официальные названия берутся из списка, поставляемого с Switch HA Native, и ищутся через [`examples/game_catalog.yaml`](../../examples/game_catalog.yaml).
@@ -85,6 +90,8 @@
 | Параметр | Тип | По умолчанию | Описание |
 | --- | --- | --- | --- |
 | `type` | строка | — | `custom:nintendo-switch-card` |
+| `mode` | строка | автоматически | `telemetry` (homebrew) или `stock` (стоковая прошивка). Автоматически: `stock`, если задан `entities.screen_time_used` и нет `battery_level`. |
+| `time_format` | строка | профиль пользователя | Стоковая прошивка: `"12"`- или `"24"`-часовой формат времени последней синхронизации. |
 | `entity` | строка | — | Префикс сущностей, например `nintendo_switch`. Каждый ключ сущности разрешается в `<domain>.<prefix>_<suffix>` (см. ниже). |
 | `entities` | словарь | — | Явные ID сущностей для каждого ключа; имеют приоритет над префиксом. |
 | `name` | строка | `Nintendo Switch` | Название консоли на карточке. |
@@ -124,6 +131,8 @@
 | `screen` | `sensor.nintendo_switch_screen` | Сохранён для совместимости; не отображается |
 | `volume` | `sensor.nintendo_switch_volume` | Сохранён для совместимости; не отображается |
 | `player_count` | `sensor.nintendo_switch_player_count` | Сохранён для совместимости; не отображается |
+
+Ключи для стоковой прошивки (задаются в `entities`; см. [Стоковая прошивка](#стоковая-прошивка)): `screen_time_used` (обязательный), `screen_time_remaining`, `screen_time_limit`, `last_sync`, `plug_power`, `active_player`, `in_use`, `last_game`, `games_today`, а также `game_running`, `current_game` и `current_game_id`.
 
 ### Примеры
 
@@ -221,6 +230,15 @@ catalog_script: script.nintendo_switch_catalog_save
 | `oled_zelda_totk` | OLED · Zelda: Tears of the Kingdom |
 | `oled_mario_red` | OLED · Mario Red |
 
+**Nintendo Switch 2** (Joy-Con 2 крепятся на магнитах: издания различаются кольцом под каждым стиком и внутренним разъёмом; цвета приблизительные, по пресс-фотографиям)
+
+| Тема | Название |
+| --- | --- |
+| `switch2_black` | Switch 2 · Standard (Light Blue / Light Red) |
+| `switch2_zelda_40th` | Switch 2 · The Legend of Zelda 40th Anniversary (green Joy-Con 2, gold rings and Triforce) |
+| `switch2_light_purple_green` | Switch 2 · Joy-Con 2 Light Purple / Light Green |
+| `switch2_deep_cut` | Switch 2 · Joy-Con 2 Blue / Light Yellow (Deep Cut) |
+
 **Nintendo Switch Lite**
 
 | Тема | Название |
@@ -235,6 +253,41 @@ catalog_script: script.nintendo_switch_catalog_save
 | `lite_animal_crossing_isabelle` | Lite · Animal Crossing (Isabelle) |
 | `lite_animal_crossing_timmy_tommy` | Lite · Animal Crossing (Timmy & Tommy) |
 | `lite_zelda_hyrule` | Lite · Zelda: Hyrule Edition |
+
+---
+
+## Стоковая прошивка
+
+Консоль на оригинальной прошивке (без homebrew) не передаёт телеметрию батареи и игр. Карточка всё равно может показывать то, что сообщает сервис родительского контроля Nintendo, через официальную интеграцию Home Assistant [Nintendo Switch parental controls](https://www.home-assistant.io/integrations/nintendo_parental_controls) и [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras) (текущая игра, активный пользователь, игры за сегодня). Это работает для Switch 2 и для Switch 1 на стоковой прошивке.
+
+- **Заголовок:** время последней синхронизации с Nintendo, активный пользователь с аватаром и кнопка зарядного устройства.
+- **Экран:** изображение текущей игры (изображение от Nintendo или ваш собственный значок через `game_icon_url`).
+- **Строка экранного времени:** использовано сегодня, осталось, дневной лимит и мощность розетки (`plug_power`, например умная розетка док-станции).
+- **Сыграно сегодня:** изображение и минуты каждой игры, в которую играли сегодня.
+
+Во время игры Nintendo загружает данные об использовании примерно каждые 10 минут, поэтому игра появляется с такой задержкой.
+
+```yaml
+type: custom:nintendo-switch-card
+name: Nintendo Switch 2
+theme: switch2_zelda_40th
+power_switch: switch.switch_2_plug
+entities:
+  screen_time_used: sensor.switch_2_used_screen_time
+  screen_time_remaining: sensor.switch_2_screen_time_remaining
+  screen_time_limit: number.switch_2_max_screen_time_today
+  last_sync: sensor.switch_2_last_sync
+  plug_power: sensor.switch_2_plug_power
+  game_running: binary_sensor.switch_2_game_running
+  in_use: binary_sensor.switch_2_in_use
+  current_game: sensor.switch_2_current_game
+  current_game_id: sensor.switch_2_current_game_id
+  last_game: sensor.switch_2_last_game
+  active_player: sensor.switch_2_active_player
+  games_today: sensor.switch_2_games_today
+```
+
+ID сущностей зависят от имени и языка вашей консоли: выберите их в визуальном редакторе или в **Настройки → Устройства и службы**.
 
 ---
 
@@ -303,7 +356,7 @@ npm run build
 npm run screenshot
 ```
 
-`npm run screenshot` заново создаёт `assets/card.png` и `assets/themes.png` из собранного бандла с помощью headless Chrome и имитации Home Assistant (задайте `CHROME`, если Chrome находится не по стандартному пути). Запускайте его после `npm run build` при каждом визуальном изменении. Шаги выпуска релиза и правила документации описаны в [docs/MAINTAINING.md](../MAINTAINING.md) (на английском).
+`npm run screenshot` заново создаёт `assets/card.png`, `assets/card-stock.png` и `assets/themes.png` из собранного бандла с помощью headless Chrome и имитации Home Assistant (задайте `CHROME`, если Chrome находится не по стандартному пути). Запускайте его после `npm run build` при каждом визуальном изменении. Шаги выпуска релиза и правила документации описаны в [docs/MAINTAINING.md](../MAINTAINING.md) (на английском).
 
 ---
 

@@ -1,7 +1,7 @@
 import { svg, type SVGTemplateResult } from "lit";
 
 /** Console shape drawn by the card. */
-export type ConsoleModel = "standard" | "oled" | "lite";
+export type ConsoleModel = "standard" | "oled" | "lite" | "switch2";
 
 /** Simple decorations that approximate special editions (no logos or artwork). */
 export type Decoration =
@@ -12,7 +12,8 @@ export type Decoration =
   | "pokemon_emblems"
   | "mickey_home"
   | "circle_home"
-  | "leaf";
+  | "leaf"
+  | "triforce";
 
 /** A colour, or a two-stop vertical gradient (top, bottom). */
 export type Paint = string | [string, string];
@@ -31,6 +32,9 @@ export interface ConsoleTheme {
   buttons_left?: string;
   /** Lite: optional colour of the right-hand controls (ABXY, right stick). */
   buttons_right?: string;
+  /** Switch 2: colour of the ring under each stick and of the inner connector. */
+  accent_left?: string;
+  accent_right?: string;
   decorations?: Decoration[];
 }
 
@@ -58,6 +62,10 @@ const std = (left: Paint, right: Paint, extra: Partial<ConsoleTheme> = {}): Cons
 });
 const oled = (left: Paint, right: Paint, extra: Partial<ConsoleTheme> = {}): ConsoleTheme => ({
   model: "oled", left, right, body: BLACK, buttons: "#2a2a2a", ...extra,
+});
+const sw2 = (accentL: string, accentR: string, extra: Partial<ConsoleTheme> = {}): ConsoleTheme => ({
+  model: "switch2", left: "#2a2a2d", right: "#2a2a2d", body: "#161618", buttons: "#2a2a2a",
+  accent_left: accentL, accent_right: accentR, ...extra,
 });
 const lite = (body: string, buttons: string, extra: Partial<ConsoleTheme> = {}): ConsoleTheme => ({
   model: "lite", left: body, right: body, body, buttons, ...extra,
@@ -104,6 +112,15 @@ export const THEMES: Record<string, ConsoleTheme> = {
   lite_animal_crossing_isabelle: lite("#ff7d73", WHITE, { decorations: ["leaf"] }),
   lite_animal_crossing_timmy_tommy: lite("#3cc8c8", WHITE, { decorations: ["leaf"] }),
   lite_zelda_hyrule: lite("#b8995a", "#151515"),
+  // Nintendo Switch 2 (dark Joy-Con 2; editions differ in the stick rings and
+  // inner connectors). Zelda: green Joy-Con 2 with gold details (press photos;
+  // colours are approximations).
+  switch2_black: sw2("#3fc1e6", "#ff6464"),
+  switch2_zelda_40th: sw2("#d4ae52", "#d4ae52", {
+    left: ["#2f7a68", "#1c5246"], right: ["#2f7a68", "#1c5246"], decorations: ["triforce"],
+  }),
+  switch2_light_purple_green: sw2("#b7a3e6", "#9fdfae"),
+  switch2_deep_cut: sw2("#2f6be0", "#f2e07a"),
 };
 
 export const DEFAULT_THEME = "oled_white";
@@ -143,6 +160,10 @@ export const THEME_LABELS: Record<string, string> = {
   lite_animal_crossing_isabelle: "Lite · Animal Crossing (Isabelle)",
   lite_animal_crossing_timmy_tommy: "Lite · Animal Crossing (Timmy & Tommy)",
   lite_zelda_hyrule: "Lite · Zelda: Hyrule Edition",
+  switch2_black: "Switch 2 · Standard (Light Blue / Light Red)",
+  switch2_zelda_40th: "Switch 2 · The Legend of Zelda 40th Anniversary",
+  switch2_light_purple_green: "Switch 2 · Joy-Con 2 Light Purple / Light Green",
+  switch2_deep_cut: "Switch 2 · Joy-Con 2 Blue / Light Yellow (Deep Cut)",
 };
 
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -396,6 +417,76 @@ function renderLite(theme: ConsoleTheme, screen?: ScreenImage): SVGTemplateResul
 </svg>`;
 }
 
+/* Switch 2 at 2.2 units per mm: 272 x 116 mm with Joy-Con 2 (598 x 255),
+ * Joy-Con 2 about 31 mm wide, 7.9" screen (175 x 98 mm, 385 x 216). The
+ * Joy-Con 2 attach with magnets: no rail, a coloured connector on the inner
+ * edge and a coloured ring under each stick. */
+function renderSwitch2(theme: ConsoleTheme, screen?: ScreenImage): SVGTemplateResult {
+  const W = 68;
+  const R = 36;
+  const L = `M ${1 + W} ${TOP} L ${1 + R} ${TOP} Q 1 ${TOP} 1 ${TOP + R} L 1 ${BOTTOM - R} Q 1 ${BOTTOM} ${1 + R} ${BOTTOM} L ${1 + W} ${BOTTOM} Z`;
+  const rx0 = 599 - W;
+  const Rp = `M ${rx0} ${TOP} L ${rx0} ${BOTTOM} L ${599 - R} ${BOTTOM} Q 599 ${BOTTOM} 599 ${BOTTOM - R} L 599 ${TOP + R} Q 599 ${TOP} ${599 - R} ${TOP} Z`;
+  const lx = 1 + W / 2 - 1;
+  const rx = rx0 + W / 2 + 1;
+  const accL = theme.accent_left ?? "#3fc1e6";
+  const accR = theme.accent_right ?? "#ff6464";
+  const strokeL = shade(base(theme.left), -0.35);
+  const strokeR = shade(base(theme.right), -0.35);
+  const mark = luminance(base(theme.left)) > 0.5 ? "#4a4a4a" : "#8a8f93";
+  const cx = 300;
+  const cy = TOP + H / 2;
+  const panel = { w: 385, h: 216 };
+  const ring = 5;
+  const stick = (x: number, y: number, acc: string) => svg`
+    <circle cx=${x} cy=${y} r="19" fill=${acc}/>
+    <circle cx=${x} cy=${y} r="16" fill="url(#nscStick)"/>
+    <circle cx=${x} cy=${y} r="11" fill="#0a0a0a"/>`;
+  const abxy = (x: number, y: number, t: string) => svg`
+    <circle cx=${x} cy=${y} r="8.5" fill="url(#nscBtn)"/>
+    <text x=${x} y=${y + 3.4} font-size="9" fill="#aaa" text-anchor="middle" font-weight="bold">${t}</text>`;
+  const triforce = (theme.decorations ?? []).includes("triforce");
+  const tri = (x: number, y: number, s: number) => svg`
+    <path d="M ${x} ${y - s} L ${x + s / 2} ${y} L ${x - s / 2} ${y} Z"/>`;
+  return svg`
+<svg viewBox=${VIEWBOX} xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-model="switch2">
+  <defs>${shared(theme)}</defs>
+  <ellipse cx="300" cy=${BOTTOM + 2} rx="290" ry="4" fill="#000" opacity="0.18"/>
+  <!-- Tablet -->
+  <rect class="body" x=${1 + W - 6} y=${TOP} width=${rx0 - 1 - W + 12} height=${H} rx="6" fill="url(#nscBody)"/>
+  <rect x=${cx - panel.w / 2 - ring} y=${cy - panel.h / 2 - ring} width=${panel.w + ring * 2} height=${panel.h + ring * 2} rx="5" fill="#040404"/>
+  <rect x=${cx - panel.w / 2} y=${cy - panel.h / 2} width=${panel.w} height=${panel.h} rx="2" fill="#0c0c0c"/>
+  ${screenLayer({ x: cx - panel.w / 2, y: cy - panel.h / 2, w: panel.w, h: panel.h }, screen)}
+  <!-- Joy-Con 2 L -->
+  <path class="joycon-left" d=${L} fill="url(#nscPaintL)" stroke=${strokeL} stroke-width="1.5"/>
+  <path d=${L} fill="url(#nscShadeL)" opacity="0.6"/>
+  <rect class="connector-left" x=${1 + W - 3} y=${TOP + 26} width="3" height=${H - 52} rx="1.5" fill=${accL}/>
+  <rect x=${lx + 6} y="20" width="13" height="3.5" rx="1.75" fill=${mark}/>
+  ${stick(lx, 66, accL)}
+  <circle cx=${lx} cy="128" r="8" fill="url(#nscBtn)"/>
+  <circle cx=${lx} cy="172" r="8" fill="url(#nscBtn)"/>
+  <circle cx=${lx - 22} cy="150" r="8" fill="url(#nscBtn)"/>
+  <circle cx=${lx + 22} cy="150" r="8" fill="url(#nscBtn)"/>
+  <rect x=${lx + 6} y="198" width="13" height="13" rx="3" fill="url(#nscBtn)"/>
+  ${triforce
+    ? svg`<g class="triforce" fill=${accL}>${tri(lx, 236, 9)}${tri(lx - 4.5, 245, 9)}${tri(lx + 4.5, 245, 9)}</g>`
+    : svg``}
+  <!-- Joy-Con 2 R -->
+  <path class="joycon-right" d=${Rp} fill="url(#nscPaintR)" stroke=${strokeR} stroke-width="1.5"/>
+  <path d=${Rp} fill="url(#nscShadeR)" opacity="0.6"/>
+  <rect class="connector-right" x=${rx0} y=${TOP + 26} width="3" height=${H - 52} rx="1.5" fill=${accR}/>
+  <g stroke=${mark} stroke-width="3.2" stroke-linecap="round">
+    <line x1=${rx - 19} y1="22" x2=${rx - 7} y2="22"/><line x1=${rx - 13} y1="16" x2=${rx - 13} y2="28"/>
+  </g>
+  ${abxy(rx, 48, "X")}${abxy(rx + 21, 69, "A")}${abxy(rx - 21, 69, "Y")}${abxy(rx, 90, "B")}
+  ${stick(rx, 150, accR)}
+  <circle cx=${rx - 12} cy="204" r="7.5" fill="#0a0a0a"/>
+  <circle cx=${rx - 12} cy="204" r="6.5" fill="none" stroke="#aaa" stroke-width="0.8" opacity="0.4"/>
+  <circle class="c-button" cx=${rx - 12} cy="228" r="6.5" fill="url(#nscBtn)"/>
+  <text x=${rx - 12} y="231" font-size="8" fill="#aaa" text-anchor="middle" font-weight="bold">C</text>
+</svg>`;
+}
+
 /** Picture shown on the console screen (the running game's icon). */
 export interface ScreenImage {
   href: string;
@@ -430,7 +521,9 @@ function screenLayer(r: { x: number; y: number; w: number; h: number }, img?: Sc
 
 /** Renders the handheld for a theme (preset plus overrides), optionally with a picture on the screen. */
 export function renderHandheld(theme: ConsoleTheme = THEMES[DEFAULT_THEME], screen?: ScreenImage): SVGTemplateResult {
-  return theme.model === "lite" ? renderLite(theme, screen) : renderJoyConModel(theme, screen);
+  if (theme.model === "lite") return renderLite(theme, screen);
+  if (theme.model === "switch2") return renderSwitch2(theme, screen);
+  return renderJoyConModel(theme, screen);
 }
 
 /** Default artwork (white OLED), kept for backwards compatibility. */

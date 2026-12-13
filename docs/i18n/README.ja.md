@@ -4,7 +4,7 @@
 
 # Nintendo Switch Card
 
-**MQTT でデータを送信する Nintendo Switch 向けの Home Assistant Lovelace カード。**
+**Nintendo Switch / Switch 2 向けの Home Assistant Lovelace カード。MQTT による自作ソフト（homebrew）のテレメトリ、または Nintendo のみまもり機能による純正ファームウェアに対応。**
 
 [![Home Assistant 2024.1+](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-41BDF5?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz/)
@@ -26,13 +26,17 @@ Hudson Brendon による [Nintendo Switch Card](https://github.com/hudsonbrendon
 
 <table>
   <tr>
-    <td align="center" width="40%">
+    <td align="center" width="30%">
       <img src="../../assets/card.png" alt="充電状態、テレメトリ、充電器ボタン、現在のゲーム、バッテリー行を表示したカード" width="100%"><br/>
-      <sub><strong>カード</strong><br/>ヘッダーの充電状態・テレメトリ・充電器ボタン、ゲームアイコン付きの本体、現在のゲーム、バッテリー行</sub>
+      <sub><strong>自作ソフトのテレメトリ</strong><br/>ヘッダーの充電状態・テレメトリ・充電器ボタン、ゲームアイコン付きの本体、現在のゲーム、バッテリー行</sub>
     </td>
-    <td align="center" width="60%">
-      <img src="../../assets/themes.png" alt="全 33 種類の本体カラーテーマ" width="100%"><br/>
-      <sub><strong>本体カラー</strong><br/>全 33 テーマ：初代モデル、有機ELモデル、Lite</sub>
+    <td align="center" width="30%">
+      <img src="../../assets/card-stock.png" alt="Switch 2 での純正ファームウェアモード：最終同期、アクティブなユーザー、画面上のゲーム、プレイ時間、今日遊んだゲーム" width="100%"><br/>
+      <sub><strong>純正ファームウェア</strong><br/>Switch 2（ゼルダ 40 周年テーマ）：最終同期、アクティブなユーザー、画面上のゲーム、プレイ時間、今日遊んだゲーム</sub>
+    </td>
+    <td align="center" width="40%">
+      <img src="../../assets/themes.png" alt="全 37 種類の本体カラーテーマ" width="100%"><br/>
+      <sub><strong>本体カラー</strong><br/>全 37 テーマ：初代モデル、有機ELモデル、Lite、Switch 2</sub>
     </td>
   </tr>
 </table>
@@ -42,8 +46,9 @@ Hudson Brendon による [Nintendo Switch Card](https://github.com/hudsonbrendon
 ## 主な機能
 
 - **すっきりしたヘッダー：** 充電状態とバッテリー残量（%）に加え、右上に任意の **充電器** ボタン（`power_switch`）を表示でき、ドックや充電器に給電するスマートプラグを切り替えられます。
-- **実寸比率の本体：** 本体は実寸スケールの SVG で描画されます（初代モデル、有機ELモデル、Lite）。
-- **33 種類のカラーテーマ：** `theme` で公式エディションを選択し、`colors` で `left`・`right` の Joy-Con、`body`、Lite の `buttons` を任意の 16 進カラーで上書きできます。
+- **純正ファームウェアモード：** 自作ソフトなしでも、Nintendo のみまもり機能が把握している情報を表示します：使用済み・残り・上限のプレイ時間、プラグの電力、アバター付きのアクティブなユーザー、画面に画像が表示されるプレイ中のゲーム、今日遊んだゲーム。Home Assistant の公式インテグレーションと [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras) が必要です。[純正ファームウェア](#純正ファームウェア)を参照。
+- **実寸比率の本体：** 本体は実寸スケールの SVG で描画されます（初代モデル、有機ELモデル、Lite、Switch 2）。
+- **37 種類のカラーテーマ：** `theme` で公式エディションを選択し、`colors` で `left`・`right` の Joy-Con、`body`、Lite の `buttons` を任意の 16 進カラーで上書きできます。
 - **ビジュアルエディター：** Home Assistant 標準のフォーム（`ha-form`）で、`stats`・`actions`・`notify_action` を除くすべてのオプションを編集できます。これら 3 つは YAML モードで設定します。
 - **画面上のゲームアイコン：** `game_icon_url` を使うと、HOME メニューのタイルのように、実行中のゲームのアイコンを本体の画面に描画します。アイコンのないゲームは無地の画面のままです。
 - **Home Assistant 内のゲームカタログ：** 現在のゲームを長押しすると、SD カードを取り出さずに自作ソフト（homebrew）、移植作品、不明なタイトルに名前を付けたり、名前を修正したりできます。公式名は Switch HA Native に同梱されたリストから取得され、[`examples/game_catalog.yaml`](../../examples/game_catalog.yaml) で検索されます。
@@ -85,6 +90,8 @@ Hudson Brendon による [Nintendo Switch Card](https://github.com/hudsonbrendon
 | オプション | 型 | デフォルト | 説明 |
 | --- | --- | --- | --- |
 | `type` | 文字列 | — | `custom:nintendo-switch-card` |
+| `mode` | 文字列 | 自動 | `telemetry`（自作ソフト）または `stock`（純正ファームウェア）。自動：`entities.screen_time_used` が設定され、`battery_level` がない場合は `stock`。 |
+| `time_format` | 文字列 | ユーザープロフィール | 純正ファームウェア：最終同期時刻を `"12"` 時間制または `"24"` 時間制で表示。 |
 | `entity` | 文字列 | — | エンティティのプレフィックス（例：`nintendo_switch`）。各エンティティキーは `<domain>.<prefix>_<suffix>` に解決されます（下記参照）。 |
 | `entities` | マップ | — | エンティティキーごとの明示的なエンティティ ID。プレフィックスより優先されます。 |
 | `name` | 文字列 | `Nintendo Switch` | カードに表示する本体名。 |
@@ -124,6 +131,8 @@ Hudson Brendon による [Nintendo Switch Card](https://github.com/hudsonbrendon
 | `screen` | `sensor.nintendo_switch_screen` | 互換性のため保持。表示はされません |
 | `volume` | `sensor.nintendo_switch_volume` | 互換性のため保持。表示はされません |
 | `player_count` | `sensor.nintendo_switch_player_count` | 互換性のため保持。表示はされません |
+
+純正ファームウェア用のキー（`entities` で設定します。[純正ファームウェア](#純正ファームウェア)を参照）：`screen_time_used`（必須）、`screen_time_remaining`、`screen_time_limit`、`last_sync`、`plug_power`、`active_player`、`in_use`、`last_game`、`games_today`、さらに `game_running`、`current_game`、`current_game_id`。
 
 ### 例
 
@@ -221,6 +230,15 @@ catalog_script: script.nintendo_switch_catalog_save
 | `oled_zelda_totk` | OLED · Zelda: Tears of the Kingdom |
 | `oled_mario_red` | OLED · Mario Red |
 
+**Nintendo Switch 2**（Joy-Con 2 はマグネットで装着：エディションごとの違いは各スティック下のリングと内側のコネクター。色はプレス写真からの近似値です）
+
+| テーマ | 名前 |
+| --- | --- |
+| `switch2_black` | Switch 2 · Standard (Light Blue / Light Red) |
+| `switch2_zelda_40th` | Switch 2 · The Legend of Zelda 40th Anniversary (green Joy-Con 2, gold rings and Triforce) |
+| `switch2_light_purple_green` | Switch 2 · Joy-Con 2 Light Purple / Light Green |
+| `switch2_deep_cut` | Switch 2 · Joy-Con 2 Blue / Light Yellow (Deep Cut) |
+
 **Nintendo Switch Lite**
 
 | テーマ | 名前 |
@@ -235,6 +253,41 @@ catalog_script: script.nintendo_switch_catalog_save
 | `lite_animal_crossing_isabelle` | Lite · Animal Crossing (Isabelle) |
 | `lite_animal_crossing_timmy_tommy` | Lite · Animal Crossing (Timmy & Tommy) |
 | `lite_zelda_hyrule` | Lite · Zelda: Hyrule Edition |
+
+---
+
+## 純正ファームウェア
+
+純正ファームウェア（自作ソフトなし）の本体には、バッテリーやゲームのテレメトリがありません。それでもカードは、Home Assistant 公式の [Nintendo Switch parental controls](https://www.home-assistant.io/integrations/nintendo_parental_controls) インテグレーションと [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras)（現在のゲーム、アクティブなユーザー、今日のゲーム）を通じて、Nintendo のみまもりサービスが報告する情報を表示できます。Switch 2 と、純正ファームウェアで動作する Switch 1 で使えます。
+
+- **ヘッダー：** Nintendo との最終同期時刻、アバター付きのアクティブなユーザー、充電器ボタン。
+- **画面：** プレイ中のゲームの画像（Nintendo の画像、または `game_icon_url` による独自のアイコン）。
+- **プレイ時間の行：** 今日の使用時間、残り時間、1 日の上限、プラグの電力（`plug_power`、たとえばドックのスマートプラグ）。
+- **今日遊んだゲーム：** 今日遊んだ各ゲームの画像とプレイ時間（分）。
+
+Nintendo はプレイ中におよそ 10 分ごとに利用状況をアップロードするため、ゲームはその分遅れて表示されます。
+
+```yaml
+type: custom:nintendo-switch-card
+name: Nintendo Switch 2
+theme: switch2_zelda_40th
+power_switch: switch.switch_2_plug
+entities:
+  screen_time_used: sensor.switch_2_used_screen_time
+  screen_time_remaining: sensor.switch_2_screen_time_remaining
+  screen_time_limit: number.switch_2_max_screen_time_today
+  last_sync: sensor.switch_2_last_sync
+  plug_power: sensor.switch_2_plug_power
+  game_running: binary_sensor.switch_2_game_running
+  in_use: binary_sensor.switch_2_in_use
+  current_game: sensor.switch_2_current_game
+  current_game_id: sensor.switch_2_current_game_id
+  last_game: sensor.switch_2_last_game
+  active_player: sensor.switch_2_active_player
+  games_today: sensor.switch_2_games_today
+```
+
+エンティティ ID は本体の名前と言語によって異なります。ビジュアルエディター、または **設定 → デバイスとサービス** で選択してください。
 
 ---
 
@@ -303,7 +356,7 @@ npm run build
 npm run screenshot
 ```
 
-`npm run screenshot` は、ビルド済みバンドルからヘッドレス Chrome とモックの Home Assistant を使って `assets/card.png` と `assets/themes.png` を再生成します（Chrome がデフォルトのパスにない場合は `CHROME` を設定してください）。見た目を変更するたびに、`npm run build` の後に実行してください。リリース手順とドキュメントのルールは [docs/MAINTAINING.md](../MAINTAINING.md)（英語）にあります。
+`npm run screenshot` は、ビルド済みバンドルからヘッドレス Chrome とモックの Home Assistant を使って `assets/card.png`、`assets/card-stock.png`、`assets/themes.png` を再生成します（Chrome がデフォルトのパスにない場合は `CHROME` を設定してください）。見た目を変更するたびに、`npm run build` の後に実行してください。リリース手順とドキュメントのルールは [docs/MAINTAINING.md](../MAINTAINING.md)（英語）にあります。
 
 ---
 

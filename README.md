@@ -4,7 +4,7 @@
 
 # Nintendo Switch Card
 
-**A Home Assistant Lovelace card for a Nintendo Switch that reports over MQTT.**
+**A Home Assistant Lovelace card for a Nintendo Switch or Switch 2: homebrew telemetry over MQTT, or stock firmware through Nintendo parental controls.**
 
 [![Home Assistant 2024.1+](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-41BDF5?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz/)
@@ -26,13 +26,17 @@ A port of [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-switc
 
 <table>
   <tr>
-    <td align="center" width="40%">
+    <td align="center" width="30%">
       <img src="assets/card.png" alt="The card with the charging state, telemetry, the Charger button, the current game and the battery row" width="100%"><br/>
-      <sub><strong>Card</strong><br/>Charging state, telemetry and Charger button in the header, the console with the game icon, the current game and the battery row</sub>
+      <sub><strong>Homebrew telemetry</strong><br/>Charging state, telemetry and Charger button in the header, the console with the game icon, the current game and the battery row</sub>
     </td>
-    <td align="center" width="60%">
-      <img src="assets/themes.png" alt="All 33 console colour themes" width="100%"><br/>
-      <sub><strong>Console colours</strong><br/>All 33 themes: original model, OLED model and Lite</sub>
+    <td align="center" width="30%">
+      <img src="assets/card-stock.png" alt="Stock-firmware mode on a Switch 2: last sync, active user, the game on screen, screen time and games played today" width="100%"><br/>
+      <sub><strong>Stock firmware</strong><br/>Switch 2 (Zelda 40th theme): last sync, active user, the game on screen, screen time and the games played today</sub>
+    </td>
+    <td align="center" width="40%">
+      <img src="assets/themes.png" alt="All 37 console colour themes" width="100%"><br/>
+      <sub><strong>Console colours</strong><br/>All 37 themes: original model, OLED model, Lite and Switch 2</sub>
     </td>
   </tr>
 </table>
@@ -42,8 +46,9 @@ A port of [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-switc
 ## Key Features
 
 - **Clean header:** charging state and battery percentage, plus an optional **Charger** button (`power_switch`) in the top-right corner that toggles the smart plug feeding the dock or charger.
-- **Console at real proportions:** the console is drawn as an SVG at real scale (original model, OLED model and Lite).
-- **33 colour themes:** `theme` picks an official edition; `colors` overrides the `left` and `right` Joy-Con, the `body` and the Lite `buttons` with your own hex colours.
+- **Stock firmware mode:** without homebrew, the card shows what Nintendo's parental controls know: screen time used, remaining and limit, the plug power, the active user with their avatar, the game being played with its picture on the screen, and the games played today. It needs the official Home Assistant integration plus [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras). See [Stock Firmware](#stock-firmware).
+- **Console at real proportions:** the console is drawn as an SVG at real scale (original model, OLED model, Lite and Switch 2).
+- **37 colour themes:** `theme` picks an official edition; `colors` overrides the `left` and `right` Joy-Con, the `body` and the Lite `buttons` with your own hex colours.
 - **Visual editor:** Home Assistant's own form (`ha-form`) edits every option except `stats`, `actions` and `notify_action`, which stay in YAML mode.
 - **Game icon on the screen:** `game_icon_url` draws the running game's icon on the console screen, like the HOME menu tile; games without an icon keep the plain screen.
 - **Game catalog in Home Assistant:** press and hold the current game to name a homebrew, port or unknown title, or to correct a name, without removing the SD card. Official names come from the list shipped with Switch HA Native, looked up by [`examples/game_catalog.yaml`](examples/game_catalog.yaml).
@@ -85,6 +90,8 @@ Everything except `stats`, `actions` and `notify_action` can be set from the vis
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `type` | string | — | `custom:nintendo-switch-card` |
+| `mode` | string | automatic | `telemetry` (homebrew) or `stock` (stock firmware). Automatic: `stock` when `entities.screen_time_used` is set and there is no `battery_level`. |
+| `time_format` | string | user profile | Stock firmware: `"12"` or `"24"` hour clock for the last-sync time. |
 | `entity` | string | — | Entity prefix, e.g. `nintendo_switch`. Each entity key resolves to `<domain>.<prefix>_<suffix>` (see below). |
 | `entities` | map | — | Explicit entity IDs per entity key; they take priority over the prefix. |
 | `name` | string | `Nintendo Switch` | Console name shown on the card. |
@@ -124,6 +131,8 @@ With `entity: nintendo_switch`, each key resolves to the ID shown. Override any 
 | `screen` | `sensor.nintendo_switch_screen` | Kept for compatibility; not displayed |
 | `volume` | `sensor.nintendo_switch_volume` | Kept for compatibility; not displayed |
 | `player_count` | `sensor.nintendo_switch_player_count` | Kept for compatibility; not displayed |
+
+Stock firmware keys (set them under `entities`; see [Stock Firmware](#stock-firmware)): `screen_time_used` (required), `screen_time_remaining`, `screen_time_limit`, `last_sync`, `plug_power`, `active_player`, `in_use`, `last_game`, `games_today`, plus `game_running`, `current_game` and `current_game_id`.
 
 ### Examples
 
@@ -221,6 +230,15 @@ catalog_script: script.nintendo_switch_catalog_save
 | `oled_zelda_totk` | OLED · Zelda: Tears of the Kingdom |
 | `oled_mario_red` | OLED · Mario Red |
 
+**Nintendo Switch 2** (Joy-Con 2 attach with magnets: the editions differ in the ring under each stick and the inner connector; colours are approximations from press photos)
+
+| Theme | Name |
+| --- | --- |
+| `switch2_black` | Switch 2 · Standard (Light Blue / Light Red) |
+| `switch2_zelda_40th` | Switch 2 · The Legend of Zelda 40th Anniversary (green Joy-Con 2, gold rings and Triforce) |
+| `switch2_light_purple_green` | Switch 2 · Joy-Con 2 Light Purple / Light Green |
+| `switch2_deep_cut` | Switch 2 · Joy-Con 2 Blue / Light Yellow (Deep Cut) |
+
 **Nintendo Switch Lite**
 
 | Theme | Name |
@@ -235,6 +253,41 @@ catalog_script: script.nintendo_switch_catalog_save
 | `lite_animal_crossing_isabelle` | Lite · Animal Crossing (Isabelle) |
 | `lite_animal_crossing_timmy_tommy` | Lite · Animal Crossing (Timmy & Tommy) |
 | `lite_zelda_hyrule` | Lite · Zelda: Hyrule Edition |
+
+---
+
+## Stock Firmware
+
+A console on its original firmware (no homebrew) has no battery or game telemetry. The card can still show what Nintendo's parental controls service reports, through Home Assistant's official [Nintendo Switch parental controls](https://www.home-assistant.io/integrations/nintendo_parental_controls) integration and [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras) (current game, active user, games today). It works for a Switch 2 and for a Switch 1 that runs stock firmware.
+
+- **Header:** time of the last sync with Nintendo, the active user with their avatar, and the Charger button.
+- **Screen:** the picture of the game being played (Nintendo's picture, or your own icon through `game_icon_url`).
+- **Screen time row:** used today, remaining, daily limit and plug power (`plug_power`, for example the smart plug of the dock).
+- **Played today:** the picture and minutes of each game played today.
+
+Nintendo uploads usage about every 10 minutes while a game is played, so the game appears with that delay.
+
+```yaml
+type: custom:nintendo-switch-card
+name: Nintendo Switch 2
+theme: switch2_zelda_40th
+power_switch: switch.switch_2_plug
+entities:
+  screen_time_used: sensor.switch_2_used_screen_time
+  screen_time_remaining: sensor.switch_2_screen_time_remaining
+  screen_time_limit: number.switch_2_max_screen_time_today
+  last_sync: sensor.switch_2_last_sync
+  plug_power: sensor.switch_2_plug_power
+  game_running: binary_sensor.switch_2_game_running
+  in_use: binary_sensor.switch_2_in_use
+  current_game: sensor.switch_2_current_game
+  current_game_id: sensor.switch_2_current_game_id
+  last_game: sensor.switch_2_last_game
+  active_player: sensor.switch_2_active_player
+  games_today: sensor.switch_2_games_today
+```
+
+The entity IDs depend on your console name and language: pick them in the visual editor or under **Settings → Devices & services**.
 
 ---
 
@@ -303,7 +356,7 @@ npm run build
 npm run screenshot
 ```
 
-`npm run screenshot` regenerates `assets/card.png` and `assets/themes.png` from the built bundle with headless Chrome and a mock Home Assistant (set `CHROME` if Chrome is not in its default path). Run it after `npm run build` with every visual change. Release steps and documentation rules are in [docs/MAINTAINING.md](docs/MAINTAINING.md).
+`npm run screenshot` regenerates `assets/card.png`, `assets/card-stock.png` and `assets/themes.png` from the built bundle with headless Chrome and a mock Home Assistant (set `CHROME` if Chrome is not in its default path). Run it after `npm run build` with every visual change. Release steps and documentation rules are in [docs/MAINTAINING.md](docs/MAINTAINING.md).
 
 ---
 

@@ -4,7 +4,7 @@
 
 # Nintendo Switch Card
 
-**一张用于 Home Assistant 的 Lovelace 卡片，面向通过 MQTT 上报数据的 Nintendo Switch。**
+**一张用于 Home Assistant 的 Lovelace 卡片，面向 Nintendo Switch 或 Switch 2：通过 MQTT 上报自制软件遥测，或通过 Nintendo 家长控制支持原厂固件。**
 
 [![Home Assistant 2024.1+](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-41BDF5?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz/)
@@ -26,13 +26,17 @@
 
 <table>
   <tr>
-    <td align="center" width="40%">
+    <td align="center" width="30%">
       <img src="../../assets/card.png" alt="显示充电状态、遥测、充电器按钮、当前游戏和电池行的卡片" width="100%"><br/>
-      <sub><strong>卡片</strong><br/>标题栏中的充电状态、遥测和充电器按钮，带游戏图标的主机、当前游戏以及电池行</sub>
+      <sub><strong>自制软件遥测</strong><br/>标题栏中的充电状态、遥测和充电器按钮，带游戏图标的主机、当前游戏以及电池行</sub>
     </td>
-    <td align="center" width="60%">
-      <img src="../../assets/themes.png" alt="全部 33 种主机配色主题" width="100%"><br/>
-      <sub><strong>主机配色</strong><br/>全部 33 种主题：原版机型、OLED 机型和 Lite</sub>
+    <td align="center" width="30%">
+      <img src="../../assets/card-stock.png" alt="Switch 2 上的原厂固件模式：上次同步、当前用户、屏幕上的游戏、游戏时间和今天玩过的游戏" width="100%"><br/>
+      <sub><strong>原厂固件</strong><br/>Switch 2（塞尔达 40 周年主题）：上次同步、当前用户、屏幕上的游戏、游戏时间以及今天玩过的游戏</sub>
+    </td>
+    <td align="center" width="40%">
+      <img src="../../assets/themes.png" alt="全部 37 种主机配色主题" width="100%"><br/>
+      <sub><strong>主机配色</strong><br/>全部 37 种主题：原版机型、OLED 机型、Lite 和 Switch 2</sub>
     </td>
   </tr>
 </table>
@@ -42,8 +46,9 @@
 ## 主要功能
 
 - **简洁的标题栏：** 显示充电状态和电量百分比，右上角还有一个可选的 **充电器** 按钮（`power_switch`），用于切换为底座或充电器供电的智能插座。
-- **真实比例的主机：** 主机以真实比例的 SVG 绘制（原版机型、OLED 机型和 Lite）。
-- **33 种配色主题：** `theme` 选择一款官方版本；`colors` 可用自定义十六进制颜色覆盖 `left` 和 `right` Joy-Con、`body` 以及 Lite 的 `buttons`。
+- **原厂固件模式：** 无需自制软件，卡片即可显示 Nintendo 家长控制掌握的信息：已用、剩余和上限游戏时间，插座功率，带头像的当前用户，正在玩的游戏（其图片显示在屏幕上），以及今天玩过的游戏。需要 Home Assistant 官方集成以及 [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras)。见[原厂固件](#原厂固件)。
+- **真实比例的主机：** 主机以真实比例的 SVG 绘制（原版机型、OLED 机型、Lite 和 Switch 2）。
+- **37 种配色主题：** `theme` 选择一款官方版本；`colors` 可用自定义十六进制颜色覆盖 `left` 和 `right` Joy-Con、`body` 以及 Lite 的 `buttons`。
 - **可视化编辑器：** 使用 Home Assistant 自带的表单（`ha-form`）编辑除 `stats`、`actions` 和 `notify_action` 之外的所有选项，这三项仍需在 YAML 模式下设置。
 - **屏幕上的游戏图标：** `game_icon_url` 会像 HOME 菜单图块一样，在主机屏幕上绘制正在运行的游戏图标；没有图标的游戏保持素色屏幕。
 - **Home Assistant 中的游戏目录：** 长按当前游戏即可为自制软件、移植作品或未知游戏命名，或更正名称，无需取出 SD 卡。官方名称来自 Switch HA Native 附带的列表，由 [`examples/game_catalog.yaml`](../../examples/game_catalog.yaml) 查询。
@@ -85,6 +90,8 @@
 | 选项 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `type` | 字符串 | — | `custom:nintendo-switch-card` |
+| `mode` | 字符串 | 自动 | `telemetry`（自制软件）或 `stock`（原厂固件）。自动：设置了 `entities.screen_time_used` 且没有 `battery_level` 时为 `stock`。 |
+| `time_format` | 字符串 | 用户资料 | 原厂固件：上次同步时间使用 `"12"` 或 `"24"` 小时制。 |
 | `entity` | 字符串 | — | 实体前缀，例如 `nintendo_switch`。每个实体键解析为 `<domain>.<prefix>_<suffix>`（见下文）。 |
 | `entities` | 映射 | — | 按实体键指定的显式实体 ID，优先于前缀。 |
 | `name` | 字符串 | `Nintendo Switch` | 卡片上显示的主机名称。 |
@@ -124,6 +131,8 @@
 | `screen` | `sensor.nintendo_switch_screen` | 为兼容而保留；不显示 |
 | `volume` | `sensor.nintendo_switch_volume` | 为兼容而保留；不显示 |
 | `player_count` | `sensor.nintendo_switch_player_count` | 为兼容而保留；不显示 |
+
+原厂固件的键（在 `entities` 下设置；见[原厂固件](#原厂固件)）：`screen_time_used`（必需）、`screen_time_remaining`、`screen_time_limit`、`last_sync`、`plug_power`、`active_player`、`in_use`、`last_game`、`games_today`，以及 `game_running`、`current_game` 和 `current_game_id`。
 
 ### 示例
 
@@ -221,6 +230,15 @@ catalog_script: script.nintendo_switch_catalog_save
 | `oled_zelda_totk` | OLED · Zelda: Tears of the Kingdom |
 | `oled_mario_red` | OLED · Mario Red |
 
+**Nintendo Switch 2**（Joy-Con 2 通过磁吸连接：各版本的区别在于每根摇杆下方的圆环和内侧接口；颜色根据新闻图片近似得出）
+
+| 主题 | 名称 |
+| --- | --- |
+| `switch2_black` | Switch 2 · Standard (Light Blue / Light Red) |
+| `switch2_zelda_40th` | Switch 2 · The Legend of Zelda 40th Anniversary (green Joy-Con 2, gold rings and Triforce) |
+| `switch2_light_purple_green` | Switch 2 · Joy-Con 2 Light Purple / Light Green |
+| `switch2_deep_cut` | Switch 2 · Joy-Con 2 Blue / Light Yellow (Deep Cut) |
+
 **Nintendo Switch Lite**
 
 | 主题 | 名称 |
@@ -235,6 +253,41 @@ catalog_script: script.nintendo_switch_catalog_save
 | `lite_animal_crossing_isabelle` | Lite · Animal Crossing (Isabelle) |
 | `lite_animal_crossing_timmy_tommy` | Lite · Animal Crossing (Timmy & Tommy) |
 | `lite_zelda_hyrule` | Lite · Zelda: Hyrule Edition |
+
+---
+
+## 原厂固件
+
+运行原厂固件（未安装自制软件）的主机没有电池或游戏遥测。卡片仍然可以通过 Home Assistant 官方的 [Nintendo Switch parental controls](https://www.home-assistant.io/integrations/nintendo_parental_controls) 集成和 [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras)（当前游戏、当前用户、今天的游戏），显示 Nintendo 家长控制服务上报的信息。适用于 Switch 2，以及运行原厂固件的 Switch 1。
+
+- **标题栏：** 与 Nintendo 上次同步的时间、带头像的当前用户以及充电器按钮。
+- **屏幕：** 正在玩的游戏的图片（Nintendo 提供的图片，或通过 `game_icon_url` 使用你自己的图标）。
+- **游戏时间行：** 今日已用、剩余、每日上限和插座功率（`plug_power`，例如底座的智能插座）。
+- **今天玩过：** 今天玩过的每款游戏的图片和分钟数。
+
+玩游戏时 Nintendo 大约每 10 分钟上传一次使用数据，因此游戏会延迟相应的时间才显示。
+
+```yaml
+type: custom:nintendo-switch-card
+name: Nintendo Switch 2
+theme: switch2_zelda_40th
+power_switch: switch.switch_2_plug
+entities:
+  screen_time_used: sensor.switch_2_used_screen_time
+  screen_time_remaining: sensor.switch_2_screen_time_remaining
+  screen_time_limit: number.switch_2_max_screen_time_today
+  last_sync: sensor.switch_2_last_sync
+  plug_power: sensor.switch_2_plug_power
+  game_running: binary_sensor.switch_2_game_running
+  in_use: binary_sensor.switch_2_in_use
+  current_game: sensor.switch_2_current_game
+  current_game_id: sensor.switch_2_current_game_id
+  last_game: sensor.switch_2_last_game
+  active_player: sensor.switch_2_active_player
+  games_today: sensor.switch_2_games_today
+```
+
+实体 ID 取决于主机的名称和语言：请在可视化编辑器中或在 **设置 → 设备与服务** 中选择。
 
 ---
 
@@ -303,7 +356,7 @@ npm run build
 npm run screenshot
 ```
 
-`npm run screenshot` 使用无头 Chrome 和模拟的 Home Assistant，从构建好的包重新生成 `assets/card.png` 和 `assets/themes.png`（如果 Chrome 不在默认路径，请设置 `CHROME`）。每次视觉改动后，请在 `npm run build` 之后运行它。发布步骤和文档规则见 [docs/MAINTAINING.md](../MAINTAINING.md)（英文）。
+`npm run screenshot` 使用无头 Chrome 和模拟的 Home Assistant，从构建好的包重新生成 `assets/card.png`、`assets/card-stock.png` 和 `assets/themes.png`（如果 Chrome 不在默认路径，请设置 `CHROME`）。每次视觉改动后，请在 `npm run build` 之后运行它。发布步骤和文档规则见 [docs/MAINTAINING.md](../MAINTAINING.md)（英文）。
 
 ---
 

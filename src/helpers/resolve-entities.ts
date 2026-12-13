@@ -1,9 +1,10 @@
 import { ENTITY_SUFFIXES, type EntityKey } from "../const";
 import type { NintendoSwitchCardConfig, ResolvedEntities } from "../types";
 
-const BINARY_KEYS: EntityKey[] = ["is_charging", "game_running", "telemetry_online"];
+const BINARY_KEYS: EntityKey[] = ["is_charging", "game_running", "telemetry_online", "in_use"];
 
-function defaultDomain(key: EntityKey): "sensor" | "binary_sensor" {
+function defaultDomain(key: EntityKey): "sensor" | "binary_sensor" | "number" {
+  if (key === "screen_time_limit") return "number";
   return BINARY_KEYS.includes(key) ? "binary_sensor" : "sensor";
 }
 

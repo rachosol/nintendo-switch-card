@@ -31,7 +31,7 @@ w.customCards = w.customCards || [];
 w.customCards.push({
   type: CARD_NAME,
   name: "Nintendo Switch Card",
-  description: "Card for Nintendo Switch via switch-assistant MQTT integration",
+  description: "Nintendo Switch and Switch 2: homebrew MQTT telemetry or stock firmware (Nintendo parental controls)",
   preview: false,
 });
 
@@ -63,9 +63,16 @@ export class NintendoSwitchCard extends LitElement {
     const hasPrefix = typeof config.entity === "string" && config.entity.length > 0;
     const ents = config.entities ?? {};
     const hasMinEntities = !!ents.battery_level && !!ents.is_charging;
-    if (!hasPrefix && !hasMinEntities) {
+    if (config.mode !== undefined && config.mode !== "telemetry" && config.mode !== "stock") {
+      throw new Error("invalid_config: mode must be `telemetry` or `stock`");
+    }
+    if (config.time_format !== undefined && config.time_format !== "12" && config.time_format !== "24") {
+      throw new Error("invalid_config: time_format must be \"12\" or \"24\"");
+    }
+    const stockOk = NintendoSwitchCard.isStock(config) && (!!ents.screen_time_used || !!ents.current_game);
+    if (!hasPrefix && !hasMinEntities && !stockOk) {
       throw new Error(
-        "missing required entity: provide `entity:` prefix or `entities.battery_level` + `entities.is_charging`"
+        "missing required entity: provide `entity:` prefix, `entities.battery_level` + `entities.is_charging`, or (stock firmware) `entities.screen_time_used`"
       );
     }
     if (config.stats && config.stats.length > 4) {
@@ -115,6 +122,13 @@ export class NintendoSwitchCard extends LitElement {
       }
     }
     this._config = config;
+  }
+
+  /** Stock firmware: Nintendo parental controls data instead of homebrew telemetry. */
+  static isStock(config: NintendoSwitchCardConfig): boolean {
+    if (config.mode) return config.mode === "stock";
+    const ents = config.entities ?? {};
+    return !ents.battery_level && !!ents.screen_time_used;
   }
 
   getCardSize(): number {
@@ -502,9 +516,178 @@ export class NintendoSwitchCard extends LitElement {
     `;
   }
 
+  // ---- Stock firmware ------------------------------------------------------
+
+  private static readonly NO_VALUE = ["unavailable", "unknown", "none", ""];
+
+  private _hasValue(entityId: string): boolean {
+    return !!entityId && !NintendoSwitchCard.NO_VALUE.includes(this._stateOf(entityId));
+  }
+
+  private _attr(entityId: string, name: string): unknown {
+    return entityId ? this.hass?.states[entityId]?.attributes?.[name] : undefined;
+  }
+
+  /** Time of a timestamp state, in the user's 12/24 h preference; the date is added when it is not today. */
+  private _formatTime(iso: string): string {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const lang = this._resolveLang();
+    const pref = this._config?.time_format ?? (this.hass?.locale as { time_format?: string } | undefined)?.time_format;
+    const hour12 = pref === "12" ? true : pref === "24" ? false : undefined;
+    const time = d.toLocaleTimeString(lang, { hour: "numeric", minute: "2-digit", hour12 });
+    const today = new Date();
+    if (d.toDateString() === today.toDateString()) return time;
+    return `${d.toLocaleDateString(lang, { day: "numeric", month: "short" })} ${time}`;
+  }
+
+  /** Minutes as "45 min" or "1 h 05 min". */
+  static formatMinutes(raw: string | number): string {
+    const n = Math.round(Number(raw));
+    if (!Number.isFinite(n)) return "—";
+    if (n < 60) return `${n} min`;
+    const m = n % 60;
+    return m ? `${Math.floor(n / 60)} h ${String(m).padStart(2, "0")} min` : `${n / 60} h`;
+  }
+
+  private _stockGameName(ents: ResolvedEntities): string {
+    const g = this._gameInfo(ents);
+    return g.name || this._stateOf(ents.current_game);
+  }
+
+  private _renderStockHeader(ents: ResolvedEntities): TemplateResult {
+    const lang = this._resolveLang();
+    const sync = this._hasValue(ents.last_sync) ? this._formatTime(this._stateOf(ents.last_sync)) : "";
+    const syncLabel = localize("stock.last_sync", lang);
+    const player = this._hasValue(ents.active_player) ? this._stateOf(ents.active_player) : "";
+    const avatar = player ? (this._attr(ents.active_player, "entity_picture") as string | undefined) : undefined;
+    return html`
+      <div class="header">
+        <div class="header-item sync" title=${syncLabel} aria-label="${syncLabel}: ${sync || "—"}">
+          <ha-icon icon="mdi:cloud-sync-outline"></ha-icon>
+          <span>${sync || "—"}</span>
+        </div>
+        ${player
+          ? html`<div class="header-item player" title=${localize("stock.playing_as", lang)}>
+              ${avatar ? html`<img class="avatar" src=${avatar} alt="" />` : html`<ha-icon icon="mdi:account-outline"></ha-icon>`}
+              <span>${player}</span>
+            </div>`
+          : html`<div class="header-item"></div>`}
+        <div class="header-item power-slot">${this._renderPower(lang)}</div>
+      </div>
+    `;
+  }
+
+  /** Picture on the screen: the local icon (game_icon_url) or Nintendo's own picture of the game. */
+  private _stockScreen(ents: ResolvedEntities) {
+    if (this._stateOf(ents.game_running) !== "on") return undefined;
+    const local = this._gameIconUrl(ents, false);
+    if (local) return { href: local, onError: () => this._iconFailed(local) };
+    const pic = (this._attr(ents.current_game, "entity_picture") ?? this._attr(ents.current_game, "image_url")) as
+      | string
+      | undefined;
+    return pic ? { href: pic } : undefined;
+  }
+
+  private _renderStockState(ents: ResolvedEntities, unavailable: boolean): TemplateResult {
+    const lang = this._resolveLang();
+    if (unavailable) {
+      return html`<div class="state error" aria-live="polite">${localize("state.unavailable", lang)}</div>`;
+    }
+    if (this._stateOf(ents.game_running) === "on" && this._hasValue(ents.current_game)) {
+      return html`<div class="state default" aria-live="polite">▶ ${this._stockGameName(ents)}</div>`;
+    }
+    if (this._stateOf(ents.in_use) === "on") {
+      return html`<div class="state default" aria-live="polite">${localize("stock.in_use", lang)}</div>`;
+    }
+    const last = this._hasValue(ents.last_game) ? this._stateOf(ents.last_game) : "";
+    const text = last
+      ? `${localize("stock.not_playing", lang)} · ${localize("stock.last_game", lang)}: ${last}`
+      : localize("stock.not_playing", lang);
+    return html`<div class="state muted" aria-live="polite">${text}</div>`;
+  }
+
+  private _renderStockStats(ents: ResolvedEntities): TemplateResult | typeof nothing {
+    const lang = this._resolveLang();
+    const items: { icon: string; label: string; text: string }[] = [];
+    const minutes = (id: string, icon: string, key: string) => {
+      if (this._hasValue(id)) {
+        items.push({ icon, label: localize(key, lang), text: NintendoSwitchCard.formatMinutes(this._stateOf(id)) });
+      }
+    };
+    minutes(ents.screen_time_used, "mdi:timer-sand-complete", "stock.used");
+    minutes(ents.screen_time_remaining, "mdi:timer-sand", "stock.remaining");
+    minutes(ents.screen_time_limit, "mdi:timer-lock-outline", "stock.limit");
+    if (this._hasValue(ents.plug_power)) {
+      items.push({ icon: "mdi:flash", label: localize("stock.power", lang), text: formatStat(this._stateOf(ents.plug_power), { unit: "W", precision: 0 }) });
+    }
+    if (!items.length) return nothing;
+    const title = this._config!.stats_title ?? localize("stock.screen_time_title", lang);
+    return html`
+      <div class="stats">
+        <div class="stats-title">${title}</div>
+        <div class="stats-row" style="--stat-count: ${items.length}">
+          ${items.map((i) => html`
+            <div class="stat" title=${i.label} aria-label="${i.label}: ${i.text}">
+              <ha-icon icon=${i.icon}></ha-icon>
+              <span class="stat-value">${i.text}</span>
+            </div>`)}
+        </div>
+      </div>
+    `;
+  }
+
+  private _renderGamesToday(ents: ResolvedEntities): TemplateResult | typeof nothing {
+    const raw = this._attr(ents.games_today, "games");
+    if (!Array.isArray(raw) || raw.length === 0) return nothing;
+    const lang = this._resolveLang();
+    const games = raw
+      .filter((g): g is Record<string, unknown> => !!g && typeof g === "object")
+      .slice(0, 8);
+    return html`
+      <div class="games-today">
+        <div class="stats-title">${localize("stock.games_today", lang)}</div>
+        <div class="games-row">
+          ${games.map((g) => {
+            const name = String(g.name ?? g.application_id ?? "");
+            const label = `${name} · ${NintendoSwitchCard.formatMinutes(g.minutes as number)}`;
+            const img = typeof g.image_url === "string" ? g.image_url : "";
+            return html`<div class="game" title=${label} aria-label=${label}>
+              ${img ? html`<img src=${img} alt="" loading="lazy" />` : html`<span class="game-initial">${name.slice(0, 1)}</span>`}
+              <span class="game-minutes">${NintendoSwitchCard.formatMinutes(g.minutes as number)}</span>
+            </div>`;
+          })}
+        </div>
+      </div>
+    `;
+  }
+
+  private _renderStock(ents: ResolvedEntities): TemplateResult {
+    const unavailable = !!ents.screen_time_used && this._stateOf(ents.screen_time_used) === "unavailable";
+    const compact = this._config!.compact ? "compact" : "";
+    const image = this._config!.image;
+    const useImg = image && image !== "switch-default";
+    return html`
+      <ha-card class="stock ${compact}" role="article" aria-label=${this._config!.name ?? "Nintendo Switch"}>
+        ${this._renderStockHeader(ents)}
+        <div class="hero ${unavailable ? "unavailable" : ""}">
+          ${useImg
+            ? html`<img src=${image!} alt="Nintendo Switch" />`
+            : renderHandheld(resolveTheme(this._config!.theme, this._config!.colors), this._stockScreen(ents))}
+        </div>
+        ${this._renderName()}
+        ${this._renderStockState(ents, unavailable)}
+        ${this._renderStockStats(ents)}
+        ${this._renderGamesToday(ents)}
+        ${this._renderToolbar(ents)}
+      </ha-card>
+    `;
+  }
+
   render() {
     if (!this._config || !this.hass) return nothing;
     const ents = resolveEntities(this._config);
+    if (NintendoSwitchCard.isStock(this._config)) return this._renderStock(ents);
     const unavailable = this._isAnyEssentialUnavailable(ents);
     const compact = this._config.compact ? "compact" : "";
     return html`

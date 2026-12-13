@@ -4,7 +4,7 @@
 
 # Nintendo Switch Card
 
-**Une carte Lovelace pour Home Assistant destinée à une Nintendo Switch qui remonte ses données via MQTT.**
+**Une carte Lovelace pour Home Assistant destinée à une Nintendo Switch ou Switch 2 : télémétrie homebrew via MQTT, ou firmware d'origine via le contrôle parental de Nintendo.**
 
 [![Home Assistant 2024.1+](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-41BDF5?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz/)
@@ -26,13 +26,17 @@ Un port de [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-swit
 
 <table>
   <tr>
-    <td align="center" width="40%">
+    <td align="center" width="30%">
       <img src="../../assets/card.png" alt="La carte avec l'état de charge, la télémétrie, le bouton Chargeur, le jeu en cours et la ligne de batterie" width="100%"><br/>
-      <sub><strong>Carte</strong><br/>État de charge, télémétrie et bouton Chargeur dans l'en-tête, la console avec l'icône du jeu, le jeu en cours et la ligne de batterie</sub>
+      <sub><strong>Télémétrie homebrew</strong><br/>État de charge, télémétrie et bouton Chargeur dans l'en-tête, la console avec l'icône du jeu, le jeu en cours et la ligne de batterie</sub>
     </td>
-    <td align="center" width="60%">
-      <img src="../../assets/themes.png" alt="Les 33 thèmes de couleur de la console" width="100%"><br/>
-      <sub><strong>Couleurs de la console</strong><br/>Les 33 thèmes : modèle original, modèle OLED et Lite</sub>
+    <td align="center" width="30%">
+      <img src="../../assets/card-stock.png" alt="Mode firmware d'origine sur une Switch 2 : dernière synchronisation, utilisateur actif, le jeu à l'écran, temps d'écran et jeux joués aujourd'hui" width="100%"><br/>
+      <sub><strong>Firmware d'origine</strong><br/>Switch 2 (thème Zelda 40e anniversaire) : dernière synchronisation, utilisateur actif, le jeu à l'écran, temps d'écran et les jeux joués aujourd'hui</sub>
+    </td>
+    <td align="center" width="40%">
+      <img src="../../assets/themes.png" alt="Les 37 thèmes de couleur de la console" width="100%"><br/>
+      <sub><strong>Couleurs de la console</strong><br/>Les 37 thèmes : modèle original, modèle OLED, Lite et Switch 2</sub>
     </td>
   </tr>
 </table>
@@ -42,8 +46,9 @@ Un port de [Nintendo Switch Card](https://github.com/hudsonbrendon/nintendo-swit
 ## Fonctionnalités principales
 
 - **En-tête épuré :** état de charge et pourcentage de batterie, plus un bouton **Chargeur** facultatif (`power_switch`) dans le coin supérieur droit qui bascule la prise connectée alimentant le dock ou le chargeur.
-- **Console aux proportions réelles :** la console est dessinée en SVG à l'échelle réelle (modèle original, modèle OLED et Lite).
-- **33 thèmes de couleur :** `theme` choisit une édition officielle ; `colors` remplace les Joy-Con `left` et `right`, le `body` et les `buttons` de la Lite par vos propres couleurs hexadécimales.
+- **Mode firmware d'origine :** sans homebrew, la carte affiche ce que sait le contrôle parental de Nintendo : temps d'écran utilisé, restant et limite, la puissance de la prise, l'utilisateur actif avec son avatar, le jeu en cours avec son image à l'écran et les jeux joués aujourd'hui. Nécessite l'intégration officielle de Home Assistant ainsi que [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras). Voir [Firmware d'origine](#firmware-dorigine).
+- **Console aux proportions réelles :** la console est dessinée en SVG à l'échelle réelle (modèle original, modèle OLED, Lite et Switch 2).
+- **37 thèmes de couleur :** `theme` choisit une édition officielle ; `colors` remplace les Joy-Con `left` et `right`, le `body` et les `buttons` de la Lite par vos propres couleurs hexadécimales.
 - **Éditeur visuel :** le formulaire natif de Home Assistant (`ha-form`) modifie toutes les options sauf `stats`, `actions` et `notify_action`, qui restent en mode YAML.
 - **Icône du jeu à l'écran :** `game_icon_url` affiche l'icône du jeu en cours sur l'écran de la console, comme la vignette du menu HOME ; les jeux sans icône gardent l'écran neutre.
 - **Catalogue de jeux dans Home Assistant :** appuyez longuement sur le jeu en cours pour nommer un homebrew, un port ou un titre inconnu, ou pour corriger un nom, sans retirer la carte SD. Les noms officiels proviennent de la liste fournie avec Switch HA Native et sont recherchés par [`examples/game_catalog.yaml`](../../examples/game_catalog.yaml).
@@ -85,6 +90,8 @@ Tout sauf `stats`, `actions` et `notify_action` peut être réglé depuis l'édi
 | Option | Type | Défaut | Description |
 | --- | --- | --- | --- |
 | `type` | chaîne | — | `custom:nintendo-switch-card` |
+| `mode` | chaîne | automatique | `telemetry` (homebrew) ou `stock` (firmware d'origine). Automatique : `stock` lorsque `entities.screen_time_used` est défini et qu'il n'y a pas de `battery_level`. |
+| `time_format` | chaîne | profil de l'utilisateur | Firmware d'origine : horloge sur `"12"` ou `"24"` heures pour l'heure de la dernière synchronisation. |
 | `entity` | chaîne | — | Préfixe d'entité, p. ex. `nintendo_switch`. Chaque clé d'entité se résout en `<domain>.<prefix>_<suffix>` (voir ci-dessous). |
 | `entities` | map | — | ID d'entité explicites par clé d'entité ; ils ont priorité sur le préfixe. |
 | `name` | chaîne | `Nintendo Switch` | Nom de la console affiché sur la carte. |
@@ -124,6 +131,8 @@ Avec `entity: nintendo_switch`, chaque clé se résout vers l'ID indiqué. Chacu
 | `screen` | `sensor.nintendo_switch_screen` | Conservé pour compatibilité ; non affiché |
 | `volume` | `sensor.nintendo_switch_volume` | Conservé pour compatibilité ; non affiché |
 | `player_count` | `sensor.nintendo_switch_player_count` | Conservé pour compatibilité ; non affiché |
+
+Clés du firmware d'origine (à définir sous `entities` ; voir [Firmware d'origine](#firmware-dorigine)) : `screen_time_used` (obligatoire), `screen_time_remaining`, `screen_time_limit`, `last_sync`, `plug_power`, `active_player`, `in_use`, `last_game`, `games_today`, plus `game_running`, `current_game` et `current_game_id`.
 
 ### Exemples
 
@@ -221,6 +230,15 @@ catalog_script: script.nintendo_switch_catalog_save
 | `oled_zelda_totk` | OLED · Zelda: Tears of the Kingdom |
 | `oled_mario_red` | OLED · Mario Red |
 
+**Nintendo Switch 2** (les Joy-Con 2 se fixent par aimants : les éditions diffèrent par l'anneau sous chaque stick et le connecteur intérieur ; les couleurs sont des approximations d'après des photos de presse)
+
+| Thème | Nom |
+| --- | --- |
+| `switch2_black` | Switch 2 · Standard (Light Blue / Light Red) |
+| `switch2_zelda_40th` | Switch 2 · The Legend of Zelda 40th Anniversary (green Joy-Con 2, gold rings and Triforce) |
+| `switch2_light_purple_green` | Switch 2 · Joy-Con 2 Light Purple / Light Green |
+| `switch2_deep_cut` | Switch 2 · Joy-Con 2 Blue / Light Yellow (Deep Cut) |
+
 **Nintendo Switch Lite**
 
 | Thème | Nom |
@@ -235,6 +253,41 @@ catalog_script: script.nintendo_switch_catalog_save
 | `lite_animal_crossing_isabelle` | Lite · Animal Crossing (Isabelle) |
 | `lite_animal_crossing_timmy_tommy` | Lite · Animal Crossing (Timmy & Tommy) |
 | `lite_zelda_hyrule` | Lite · Zelda: Hyrule Edition |
+
+---
+
+## Firmware d'origine
+
+Une console sous son firmware d'origine (sans homebrew) n'a pas de télémétrie de batterie ni de jeu. La carte peut tout de même afficher ce que remonte le service de contrôle parental de Nintendo, grâce à l'intégration officielle de Home Assistant [Nintendo Switch parental controls](https://www.home-assistant.io/integrations/nintendo_parental_controls) et à [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras) (jeu en cours, utilisateur actif, jeux du jour). Cela fonctionne pour une Switch 2 et pour une Switch 1 sous firmware d'origine.
+
+- **En-tête :** heure de la dernière synchronisation avec Nintendo, l'utilisateur actif avec son avatar et le bouton Chargeur.
+- **Écran :** l'image du jeu en cours (l'image de Nintendo, ou votre propre icône via `game_icon_url`).
+- **Ligne du temps d'écran :** utilisé aujourd'hui, restant, limite quotidienne et puissance de la prise (`plug_power`, par exemple la prise connectée du dock).
+- **Joué aujourd'hui :** l'image et les minutes de chaque jeu joué aujourd'hui.
+
+Nintendo envoie l'utilisation environ toutes les 10 minutes pendant une partie : le jeu apparaît donc avec ce délai.
+
+```yaml
+type: custom:nintendo-switch-card
+name: Nintendo Switch 2
+theme: switch2_zelda_40th
+power_switch: switch.switch_2_plug
+entities:
+  screen_time_used: sensor.switch_2_used_screen_time
+  screen_time_remaining: sensor.switch_2_screen_time_remaining
+  screen_time_limit: number.switch_2_max_screen_time_today
+  last_sync: sensor.switch_2_last_sync
+  plug_power: sensor.switch_2_plug_power
+  game_running: binary_sensor.switch_2_game_running
+  in_use: binary_sensor.switch_2_in_use
+  current_game: sensor.switch_2_current_game
+  current_game_id: sensor.switch_2_current_game_id
+  last_game: sensor.switch_2_last_game
+  active_player: sensor.switch_2_active_player
+  games_today: sensor.switch_2_games_today
+```
+
+Les ID d'entité dépendent du nom et de la langue de votre console : choisissez-les dans l'éditeur visuel ou dans **Paramètres → Appareils et services**.
 
 ---
 
@@ -303,7 +356,7 @@ npm run build
 npm run screenshot
 ```
 
-`npm run screenshot` régénère `assets/card.png` et `assets/themes.png` à partir du bundle compilé avec Chrome headless et un Home Assistant simulé (définissez `CHROME` si Chrome n'est pas à son emplacement par défaut). Exécutez-le après `npm run build` à chaque modification visuelle. Les étapes de publication et les règles de documentation se trouvent dans [docs/MAINTAINING.md](../MAINTAINING.md) (en anglais).
+`npm run screenshot` régénère `assets/card.png`, `assets/card-stock.png` et `assets/themes.png` à partir du bundle compilé avec Chrome headless et un Home Assistant simulé (définissez `CHROME` si Chrome n'est pas à son emplacement par défaut). Exécutez-le après `npm run build` à chaque modification visuelle. Les étapes de publication et les règles de documentation se trouvent dans [docs/MAINTAINING.md](../MAINTAINING.md) (en anglais).
 
 ---
 

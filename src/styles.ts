@@ -91,6 +91,14 @@ export const cardStyles = css`
     height: 1px;
     background: var(--divider-color, rgba(127, 127, 127, 0.3));
   }
+  .header-item.player { justify-content: center; gap: 6px; font-weight: 500; color: var(--primary-text-color); }
+  .avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+  .games-today { display: flex; flex-direction: column; gap: 8px; padding: 0 16px 14px; font-size: 12px; color: var(--secondary-text-color, #666); }
+  .games-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .game { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 0 0 auto; }
+  .game img, .game-initial { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; }
+  .game-initial { display: flex; align-items: center; justify-content: center; background: var(--secondary-background-color, #eee); font-weight: 600; }
+  .game-minutes { font-size: 11px; white-space: nowrap; }
   /* One row, one column per stat: the items never wrap to a second line,
      even on a narrow phone. */
   .stats-row {

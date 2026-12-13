@@ -1,5 +1,6 @@
 // Renders README screenshots with headless Chrome and a mock Home Assistant:
 //   assets/card.png    the card (dark theme, Hyrule Warriors, charger off, placeholder game icon)
+//   assets/card-stock.png  stock-firmware mode (Switch 2, Zelda 40th theme, placeholder pictures)
 //   assets/themes.png  every console colour preset
 // Usage: npm run build && npm run screenshot   (CHROME=/path/to/chrome to override)
 import { execFileSync } from "node:child_process";
@@ -18,7 +19,7 @@ if (!chrome) throw new Error("Chrome not found: set CHROME=/path/to/chrome");
 
 const bundle = readFileSync(join(root, "dist/nintendo-switch-card.js"), "utf8");
 const src = readFileSync(join(root, "src/assets/switch-svg.ts"), "utf8");
-const themes = [...src.matchAll(/^\s{2}([a-z0-9_]+): (?:std|oled|lite)\(/gm)].map((m) => m[1]);
+const themes = [...src.matchAll(/^\s{2}([a-z0-9_]+): (?:std|oled|lite|sw2)\(/gm)].map((m) => m[1]);
 const iconNames = new Set(
   [...readFileSync(join(root, "src/nintendo-switch-card.ts"), "utf8").matchAll(/mdi:([a-z0-9-]+)/g)].map((m) => m[1])
 );
@@ -52,6 +53,37 @@ const states = {
   [`binary_sensor.${P}_telemetry_online`]: "on",
   "switch.charger": "off",
 };
+// Stock firmware (Nintendo parental controls + extras); [state, attributes].
+const pic = (c1, c2, t) =>
+  "data:image/svg+xml," + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="64" height="64" fill="url(#g)"/><text x="32" y="42" font-size="28" font-family="sans-serif" fill="#fff" text-anchor="middle">${t}</text></svg>`);
+const S2 = "sw2";
+const stock = {
+  [`sensor.${S2}_used`]: ["35"],
+  [`sensor.${S2}_remaining`]: ["25"],
+  [`number.${S2}_limit`]: ["60"],
+  [`sensor.${S2}_sync`]: [new Date(Date.now() - 4 * 60000).toISOString()],
+  [`binary_sensor.${S2}_playing`]: ["on"],
+  [`binary_sensor.${S2}_in_use`]: ["on"],
+  [`sensor.${S2}_game`]: ["Adventure Game", { entity_picture: GAME_ICON }],
+  [`sensor.${S2}_game_id`]: ["0100000000010000"],
+  [`sensor.${S2}_last_game`]: ["Adventure Game"],
+  [`sensor.${S2}_player`]: ["Player 1", { entity_picture: pic("#f5a623", "#d0021b", "P") }],
+  [`sensor.${S2}_games_today`]: ["3", { games: [
+    { name: "Adventure Game", image_url: GAME_ICON, minutes: 25 },
+    { name: "Racing Game", image_url: pic("#7ed321", "#417505", "R"), minutes: 7 },
+    { name: "Puzzle Game", image_url: "", minutes: 3 },
+  ] }],
+  [`sensor.${S2}_power`]: ["8.2"],
+  "switch.charger_sw2": ["on"],
+};
+const stockEntities = {
+  screen_time_used: `sensor.${S2}_used`, screen_time_remaining: `sensor.${S2}_remaining`,
+  screen_time_limit: `number.${S2}_limit`, last_sync: `sensor.${S2}_sync`,
+  game_running: `binary_sensor.${S2}_playing`, in_use: `binary_sensor.${S2}_in_use`,
+  current_game: `sensor.${S2}_game`, current_game_id: `sensor.${S2}_game_id`, last_game: `sensor.${S2}_last_game`,
+  active_player: `sensor.${S2}_player`, games_today: `sensor.${S2}_games_today`, plug_power: `sensor.${S2}_power`,
+};
 
 const page = (body, width) => `<!doctype html><html><head><meta charset="utf-8"><style>
   html,body{margin:0;background:#111111;font-family:Roboto,"Segoe UI",system-ui,sans-serif}
@@ -72,8 +104,10 @@ customElements.define("ha-icon",class extends HTMLElement{static get observedAtt
   r(){const d=ICONS[this.getAttribute("icon")]||"";this.style.display="inline-flex";
     (this.shadowRoot||this.attachShadow({mode:"open"})).innerHTML='<svg viewBox="0 0 24 24" style="width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);fill:currentColor"><path d="'+d+'"/></svg>';}});
 const S=${JSON.stringify(states)};
-const hass={states:Object.fromEntries(Object.entries(S).map(([k,v])=>[k,{entity_id:k,state:v,attributes:{},last_updated:new Date().toISOString()}])),
-  locale:{language:"en"},callService:async()=>{}};
+const ST=${JSON.stringify(stock)};
+const hass={states:{...Object.fromEntries(Object.entries(S).map(([k,v])=>[k,{entity_id:k,state:v,attributes:{},last_updated:new Date().toISOString()}])),
+  ...Object.fromEntries(Object.entries(ST).map(([k,v])=>[k,{entity_id:k,state:v[0],attributes:v[1]||{},last_updated:new Date().toISOString()}]))},
+  locale:{language:"en",time_format:"12"},callService:async()=>{}};
 </script>
 <script>${bundle.replace(/<\/script/gi, "<\\/script")}</script>
 <script>
@@ -81,7 +115,8 @@ const card=(cfg)=>{const c=document.createElement("nintendo-switch-card");c.setC
 (async()=>{
   const mode=document.body.dataset.mode;
   const rootEl=document.getElementById("root");
-  if(mode==="card"){const c=card({power_switch:"switch.charger",game_icon_url:${JSON.stringify(GAME_ICON)}});rootEl.appendChild(c);await c.updateComplete;}
+  if(mode==="stock"){const c=document.createElement("nintendo-switch-card");c.setConfig({type:"custom:nintendo-switch-card",name:"Nintendo Switch 2",theme:"switch2_zelda_40th",power_switch:"switch.charger_sw2",entities:${JSON.stringify(stockEntities)}});c.hass=hass;rootEl.appendChild(c);await c.updateComplete;}
+  else if(mode==="card"){const c=card({power_switch:"switch.charger",game_icon_url:${JSON.stringify(GAME_ICON)}});rootEl.appendChild(c);await c.updateComplete;}
   else{
     const grid=document.createElement("div");grid.className="grid";rootEl.appendChild(grid);
     let i=0;
@@ -112,4 +147,5 @@ function shoot(name, mode, width) {
   console.log(`${out} (${width + 32}x${h} @2x)`);
 }
 shoot("card", "card", 448);
+shoot("card-stock", "stock", 448);
 shoot("themes", "themes", 900);

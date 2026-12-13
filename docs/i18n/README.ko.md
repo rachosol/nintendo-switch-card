@@ -4,7 +4,7 @@
 
 # Nintendo Switch Card
 
-**MQTT로 데이터를 보고하는 Nintendo Switch용 Home Assistant Lovelace 카드.**
+**Nintendo Switch 또는 Switch 2용 Home Assistant Lovelace 카드: MQTT를 통한 홈브루 텔레메트리, 또는 Nintendo 자녀 보호 기능을 통한 순정 펌웨어 지원.**
 
 [![Home Assistant 2024.1+](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-41BDF5?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz/)
@@ -26,13 +26,17 @@ Hudson Brendon의 [Nintendo Switch Card](https://github.com/hudsonbrendon/ninten
 
 <table>
   <tr>
-    <td align="center" width="40%">
+    <td align="center" width="30%">
       <img src="../../assets/card.png" alt="충전 상태, 텔레메트리, 충전기 버튼, 현재 게임, 배터리 행이 표시된 카드" width="100%"><br/>
-      <sub><strong>카드</strong><br/>헤더의 충전 상태, 텔레메트리, 충전기 버튼, 게임 아이콘이 있는 콘솔, 현재 게임, 배터리 행</sub>
+      <sub><strong>홈브루 텔레메트리</strong><br/>헤더의 충전 상태, 텔레메트리, 충전기 버튼, 게임 아이콘이 있는 콘솔, 현재 게임, 배터리 행</sub>
     </td>
-    <td align="center" width="60%">
-      <img src="../../assets/themes.png" alt="콘솔 색상 테마 33종 전체" width="100%"><br/>
-      <sub><strong>콘솔 색상</strong><br/>33종 테마 전체: 오리지널 모델, OLED 모델, Lite</sub>
+    <td align="center" width="30%">
+      <img src="../../assets/card-stock.png" alt="Switch 2의 순정 펌웨어 모드: 마지막 동기화, 활성 사용자, 화면 속 게임, 플레이 시간, 오늘 플레이한 게임" width="100%"><br/>
+      <sub><strong>순정 펌웨어</strong><br/>Switch 2(젤다 40주년 테마): 마지막 동기화, 활성 사용자, 화면 속 게임, 플레이 시간, 오늘 플레이한 게임</sub>
+    </td>
+    <td align="center" width="40%">
+      <img src="../../assets/themes.png" alt="콘솔 색상 테마 37종 전체" width="100%"><br/>
+      <sub><strong>콘솔 색상</strong><br/>37종 테마 전체: 오리지널 모델, OLED 모델, Lite, Switch 2</sub>
     </td>
   </tr>
 </table>
@@ -42,8 +46,9 @@ Hudson Brendon의 [Nintendo Switch Card](https://github.com/hudsonbrendon/ninten
 ## 주요 기능
 
 - **깔끔한 헤더:** 충전 상태와 배터리 잔량(%)에 더해, 오른쪽 위에 선택 사항인 **충전기** 버튼(`power_switch`)을 표시해 독이나 충전기에 전원을 공급하는 스마트 플러그를 켜고 끌 수 있습니다.
-- **실제 비율의 콘솔:** 콘솔은 실제 축척의 SVG로 그려집니다(오리지널 모델, OLED 모델, Lite).
-- **33가지 색상 테마:** `theme`으로 공식 에디션을 고르고, `colors`로 `left`·`right` Joy-Con, `body`, Lite의 `buttons`를 원하는 16진수 색상으로 덮어쓸 수 있습니다.
+- **순정 펌웨어 모드:** 홈브루 없이도 Nintendo 자녀 보호 기능이 아는 정보를 보여 줍니다: 사용한 플레이 시간, 남은 시간과 제한, 플러그 전력, 아바타가 있는 활성 사용자, 화면에 이미지로 표시되는 플레이 중인 게임, 오늘 플레이한 게임. Home Assistant 공식 통합과 [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras)가 필요합니다. [순정 펌웨어](#순정-펌웨어)를 참조하세요.
+- **실제 비율의 콘솔:** 콘솔은 실제 축척의 SVG로 그려집니다(오리지널 모델, OLED 모델, Lite, Switch 2).
+- **37가지 색상 테마:** `theme`으로 공식 에디션을 고르고, `colors`로 `left`·`right` Joy-Con, `body`, Lite의 `buttons`를 원하는 16진수 색상으로 덮어쓸 수 있습니다.
 - **시각적 편집기:** Home Assistant 기본 양식(`ha-form`)으로 `stats`, `actions`, `notify_action`을 제외한 모든 옵션을 편집합니다. 이 세 가지는 YAML 모드에서 설정합니다.
 - **화면의 게임 아이콘:** `game_icon_url`은 HOME 메뉴 타일처럼 실행 중인 게임의 아이콘을 콘솔 화면에 그립니다. 아이콘이 없는 게임은 기본 화면을 유지합니다.
 - **Home Assistant의 게임 카탈로그:** 현재 게임을 길게 눌러 SD 카드를 빼지 않고도 홈브루, 포팅작, 알 수 없는 타이틀에 이름을 붙이거나 이름을 수정할 수 있습니다. 공식 이름은 Switch HA Native에 포함된 목록에서 가져오며 [`examples/game_catalog.yaml`](../../examples/game_catalog.yaml)이 조회합니다.
@@ -85,6 +90,8 @@ Hudson Brendon의 [Nintendo Switch Card](https://github.com/hudsonbrendon/ninten
 | 옵션 | 유형 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `type` | 문자열 | — | `custom:nintendo-switch-card` |
+| `mode` | 문자열 | 자동 | `telemetry`(홈브루) 또는 `stock`(순정 펌웨어). 자동: `entities.screen_time_used`가 설정되어 있고 `battery_level`이 없으면 `stock`. |
+| `time_format` | 문자열 | 사용자 프로필 | 순정 펌웨어: 마지막 동기화 시각을 `"12"`시간제 또는 `"24"`시간제로 표시. |
 | `entity` | 문자열 | — | 엔티티 접두사(예: `nintendo_switch`). 각 엔티티 키는 `<domain>.<prefix>_<suffix>`로 해석됩니다(아래 참조). |
 | `entities` | 맵 | — | 엔티티 키별 명시적 엔티티 ID. 접두사보다 우선합니다. |
 | `name` | 문자열 | `Nintendo Switch` | 카드에 표시되는 콘솔 이름. |
@@ -124,6 +131,8 @@ Hudson Brendon의 [Nintendo Switch Card](https://github.com/hudsonbrendon/ninten
 | `screen` | `sensor.nintendo_switch_screen` | 호환성을 위해 유지; 표시되지 않음 |
 | `volume` | `sensor.nintendo_switch_volume` | 호환성을 위해 유지; 표시되지 않음 |
 | `player_count` | `sensor.nintendo_switch_player_count` | 호환성을 위해 유지; 표시되지 않음 |
+
+순정 펌웨어용 키(`entities`에서 설정; [순정 펌웨어](#순정-펌웨어) 참조): `screen_time_used`(필수), `screen_time_remaining`, `screen_time_limit`, `last_sync`, `plug_power`, `active_player`, `in_use`, `last_game`, `games_today`, 그리고 `game_running`, `current_game`, `current_game_id`.
 
 ### 예시
 
@@ -221,6 +230,15 @@ catalog_script: script.nintendo_switch_catalog_save
 | `oled_zelda_totk` | OLED · Zelda: Tears of the Kingdom |
 | `oled_mario_red` | OLED · Mario Red |
 
+**Nintendo Switch 2**(Joy-Con 2는 자석으로 부착: 에디션은 각 스틱 아래의 링과 안쪽 커넥터로 구분되며, 색상은 보도 사진을 바탕으로 한 근사값입니다)
+
+| 테마 | 이름 |
+| --- | --- |
+| `switch2_black` | Switch 2 · Standard (Light Blue / Light Red) |
+| `switch2_zelda_40th` | Switch 2 · The Legend of Zelda 40th Anniversary (green Joy-Con 2, gold rings and Triforce) |
+| `switch2_light_purple_green` | Switch 2 · Joy-Con 2 Light Purple / Light Green |
+| `switch2_deep_cut` | Switch 2 · Joy-Con 2 Blue / Light Yellow (Deep Cut) |
+
 **Nintendo Switch Lite**
 
 | 테마 | 이름 |
@@ -235,6 +253,41 @@ catalog_script: script.nintendo_switch_catalog_save
 | `lite_animal_crossing_isabelle` | Lite · Animal Crossing (Isabelle) |
 | `lite_animal_crossing_timmy_tommy` | Lite · Animal Crossing (Timmy & Tommy) |
 | `lite_zelda_hyrule` | Lite · Zelda: Hyrule Edition |
+
+---
+
+## 순정 펌웨어
+
+순정 펌웨어(홈브루 없음) 콘솔에는 배터리나 게임 텔레메트리가 없습니다. 그래도 카드는 Home Assistant 공식 [Nintendo Switch parental controls](https://www.home-assistant.io/integrations/nintendo_parental_controls) 통합과 [ha-nintendo-parental-extras](https://github.com/rachosol/ha-nintendo-parental-extras)(현재 게임, 활성 사용자, 오늘의 게임)를 통해 Nintendo 자녀 보호 서비스가 보고하는 정보를 표시할 수 있습니다. Switch 2와 순정 펌웨어를 사용하는 Switch 1에서 작동합니다.
+
+- **헤더:** Nintendo와의 마지막 동기화 시각, 아바타가 있는 활성 사용자, 충전기 버튼.
+- **화면:** 플레이 중인 게임의 이미지(Nintendo의 이미지 또는 `game_icon_url`을 통한 자체 아이콘).
+- **플레이 시간 행:** 오늘 사용한 시간, 남은 시간, 일일 제한, 플러그 전력(`plug_power`, 예: 독의 스마트 플러그).
+- **오늘 플레이:** 오늘 플레이한 각 게임의 이미지와 플레이 시간(분).
+
+Nintendo는 게임을 플레이하는 동안 약 10분마다 사용 기록을 업로드하므로 게임은 그만큼 늦게 표시됩니다.
+
+```yaml
+type: custom:nintendo-switch-card
+name: Nintendo Switch 2
+theme: switch2_zelda_40th
+power_switch: switch.switch_2_plug
+entities:
+  screen_time_used: sensor.switch_2_used_screen_time
+  screen_time_remaining: sensor.switch_2_screen_time_remaining
+  screen_time_limit: number.switch_2_max_screen_time_today
+  last_sync: sensor.switch_2_last_sync
+  plug_power: sensor.switch_2_plug_power
+  game_running: binary_sensor.switch_2_game_running
+  in_use: binary_sensor.switch_2_in_use
+  current_game: sensor.switch_2_current_game
+  current_game_id: sensor.switch_2_current_game_id
+  last_game: sensor.switch_2_last_game
+  active_player: sensor.switch_2_active_player
+  games_today: sensor.switch_2_games_today
+```
+
+엔티티 ID는 콘솔 이름과 언어에 따라 다릅니다. 시각적 편집기 또는 **설정 → 기기 및 서비스**에서 선택하세요.
 
 ---
 
@@ -303,7 +356,7 @@ npm run build
 npm run screenshot
 ```
 
-`npm run screenshot`은 빌드된 번들에서 헤드리스 Chrome과 모의 Home Assistant를 사용해 `assets/card.png`와 `assets/themes.png`를 다시 생성합니다(Chrome이 기본 경로에 없으면 `CHROME`을 설정하세요). 시각적 변경이 있을 때마다 `npm run build` 다음에 실행하세요. 릴리스 절차와 문서 규칙은 [docs/MAINTAINING.md](../MAINTAINING.md)(영어)에 있습니다.
+`npm run screenshot`은 빌드된 번들에서 헤드리스 Chrome과 모의 Home Assistant를 사용해 `assets/card.png`, `assets/card-stock.png`, `assets/themes.png`를 다시 생성합니다(Chrome이 기본 경로에 없으면 `CHROME`을 설정하세요). 시각적 변경이 있을 때마다 `npm run build` 다음에 실행하세요. 릴리스 절차와 문서 규칙은 [docs/MAINTAINING.md](../MAINTAINING.md)(영어)에 있습니다.
 
 ---
 
