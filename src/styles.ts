@@ -6,6 +6,7 @@ export const cardStyles = css`
   }
   ha-card {
     overflow: hidden;
+    container-type: inline-size;
     font-family: var(--primary-font-family, -apple-system, system-ui, sans-serif);
   }
   .header {
@@ -65,10 +66,8 @@ export const cardStyles = css`
   .state.error { color: #d32f2f; font-weight: 500; }
   .stats {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px 12px;
+    flex-direction: column;
+    gap: 8px;
     padding: 12px 16px 14px;
     font-size: 14px;
     color: var(--secondary-text-color, #666);
@@ -79,14 +78,34 @@ export const cardStyles = css`
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
+  /* One row, one column per stat: the items never wrap to a second line,
+     even on a narrow phone. */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(var(--stat-count, 4), minmax(0, 1fr));
+    gap: 8px;
+    align-items: center;
+  }
   .stat {
     display: flex;
     gap: 4px;
     align-items: center;
+    justify-content: center;
+    min-width: 0;
+    white-space: nowrap;
   }
+  .stat:first-child { justify-content: flex-start; }
+  .stat:last-child:not(:first-child) { justify-content: flex-end; }
   .stat ha-icon {
     --mdc-icon-size: 18px;
     opacity: 0.75;
+    flex: none;
+  }
+  .stat-value, .stat-label { overflow: hidden; text-overflow: ellipsis; }
+  @container (max-width: 360px) {
+    .stats { font-size: 13px; }
+    .stat ha-icon { --mdc-icon-size: 16px; }
+    .stats-row { gap: 4px; }
   }
   .stat-value { color: var(--primary-text-color, #2c2c2c); }
   .toolbar {

@@ -392,6 +392,7 @@ export class NintendoSwitchCard extends LitElement {
     return html`
       <div class="stats">
         ${title ? html`<div class="stats-title">${title}</div>` : nothing}
+        <div class="stats-row" style="--stat-count: ${visibleStats.length}">
         ${visibleStats.map((s) => {
           const isCharge = s.entity === ents.battery_level;
           const raw = this._stateOf(s.entity);
@@ -416,6 +417,7 @@ export class NintendoSwitchCard extends LitElement {
             </div>
           `;
         })}
+        </div>
       </div>
     `;
   }

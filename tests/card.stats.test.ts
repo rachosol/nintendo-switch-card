@@ -44,6 +44,22 @@ describe("stats grid", () => {
     c.remove();
   });
 
+  it("puts the title above a single row with one column per stat", async () => {
+    const c = await mountCard({ entity: "ns" }, {
+      battery_level: "66",
+      battery_voltage: "4123",
+      battery_health: "100",
+      battery_temperature: "37.2",
+    });
+    const stats = c.shadowRoot?.querySelector(".stats");
+    const children = [...(stats?.children ?? [])].map((e) => e.className);
+    expect(children).toEqual(["stats-title", "stats-row"]);
+    const row = c.shadowRoot?.querySelector(".stats-row") as HTMLElement;
+    expect(row.style.getPropertyValue("--stat-count")).toBe("4");
+    expect(row.querySelectorAll(".stat").length).toBe(4);
+    c.remove();
+  });
+
   it("shows no title for custom stats unless stats_title is set", async () => {
     const custom = [{ entity: "sensor.ns_battery_health", unit: "%", subtitle: "Health" }];
     const a = await mountCard({ entity: "ns", stats: custom });

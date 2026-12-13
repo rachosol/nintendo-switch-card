@@ -1,6 +1,6 @@
 {
   "name": "nintendo-switch-card",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "description": "Lovelace card for Nintendo Switch (via switch-assistant MQTT integration)",
   "type": "module",
   "main": "dist/nintendo-switch-card.js",
