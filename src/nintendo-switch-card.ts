@@ -273,9 +273,7 @@ export class NintendoSwitchCard extends LitElement {
       ? { href: icon, onError: () => this._iconFailed(icon) }
       : undefined;
     return html`
-      <div class="hero ${unavailable ? "unavailable" : ""} ${this._config!.hold_action ? "holdable" : ""}"
-        @pointerdown=${this._heroDown} @pointerup=${this._heroCancel} @pointerleave=${this._heroCancel}
-        @pointercancel=${this._heroCancel} @contextmenu=${this._heroContext}>
+      <div class="hero ${unavailable ? "unavailable" : ""}">
         ${useImg
           ? html`<img src=${image!} alt="Nintendo Switch" />`
           : this._handheld(screen, ents, false)}
@@ -332,27 +330,31 @@ export class NintendoSwitchCard extends LitElement {
     this._status = undefined;
   }
 
-  private _heroTimer?: ReturnType<typeof setTimeout>;
+  private _holdTimer?: ReturnType<typeof setTimeout>;
+  private _holdFired = false;
 
-  /** Long press (or right click) on the console drawing runs `hold_action`. */
-  private _heroDown = (): void => {
-    this._heroCancel();
+  /** Long press (or right click) on the Charger button runs `hold_action`; a tap toggles the plug. */
+  private _holdDown = (): void => {
+    this._holdCancel();
+    this._holdFired = false;
     if (!this._config?.hold_action) return;
-    this._heroTimer = setTimeout(() => {
-      this._heroTimer = undefined;
+    this._holdTimer = setTimeout(() => {
+      this._holdTimer = undefined;
+      this._holdFired = true;
       this._runAction(this._config!.hold_action!);
     }, NintendoSwitchCard.LONG_PRESS_MS);
   };
 
-  private _heroCancel = (): void => {
-    if (this._heroTimer !== undefined) clearTimeout(this._heroTimer);
-    this._heroTimer = undefined;
+  private _holdCancel = (): void => {
+    if (this._holdTimer !== undefined) clearTimeout(this._holdTimer);
+    this._holdTimer = undefined;
   };
 
-  private _heroContext = (e: Event): void => {
+  private _holdContext = (e: Event): void => {
     if (!this._config?.hold_action) return;
     e.preventDefault();
-    this._heroCancel();
+    this._holdCancel();
+    this._holdFired = true;
     this._runAction(this._config.hold_action);
   };
 
@@ -385,7 +387,7 @@ export class NintendoSwitchCard extends LitElement {
 
   disconnectedCallback(): void {
     this._cancelPress();
-    this._heroCancel();
+    this._holdCancel();
     super.disconnectedCallback();
   }
 
@@ -578,14 +580,27 @@ export class NintendoSwitchCard extends LitElement {
     const title = disabled
       ? `${label}: ${localize("state.unavailable", lang)}`
       : localize(isOn ? "action.charger_off" : "action.charger_on", lang);
+    // With hold_action the button stays pressable while the plug is
+    // unavailable, so the long press still opens the view; the tap does nothing.
+    const hold = !!this._config?.hold_action;
+    const onClick = () => {
+      if (this._holdFired) { this._holdFired = false; return; }
+      if (!disabled) this._togglePower(entityId);
+    };
     return html`
       <button
-        class="tool power ${isOn ? "on" : "off"}"
+        class="tool power ${isOn ? "on" : "off"} ${hold && disabled ? "inactive" : ""}"
         aria-label=${title}
         aria-pressed=${isOn ? "true" : "false"}
+        aria-disabled=${disabled ? "true" : "false"}
         title=${title}
-        ?disabled=${disabled}
-        @click=${() => this._togglePower(entityId)}
+        ?disabled=${disabled && !hold}
+        @click=${onClick}
+        @pointerdown=${this._holdDown}
+        @pointerup=${this._holdCancel}
+        @pointerleave=${this._holdCancel}
+        @pointercancel=${this._holdCancel}
+        @contextmenu=${this._holdContext}
       >
         <ha-icon icon=${isOn ? "mdi:power-plug" : "mdi:power-plug-off-outline"}></ha-icon>
         <span>${label}</span>
@@ -811,9 +826,7 @@ export class NintendoSwitchCard extends LitElement {
     return html`
       <ha-card class="stock ${compact}" role="article" aria-label=${this._config!.name ?? "Nintendo Switch"}>
         ${this._renderStockHeader(ents)}
-        <div class="hero ${unavailable ? "unavailable" : ""} ${this._config!.hold_action ? "holdable" : ""}"
-        @pointerdown=${this._heroDown} @pointerup=${this._heroCancel} @pointerleave=${this._heroCancel}
-        @pointercancel=${this._heroCancel} @contextmenu=${this._heroContext}>
+        <div class="hero ${unavailable ? "unavailable" : ""}">
           ${useImg
             ? html`<img src=${image!} alt="Nintendo Switch" />`
             : this._handheld(this._stockScreen(ents), ents, true)}

@@ -103,7 +103,7 @@ Hudson Brendon의 [Nintendo Switch Card](https://github.com/hudsonbrendon/ninten
 | `theme` | 문자열 | `oled_white` | 콘솔 색상 테마([콘솔 색상](#콘솔-색상) 참조). |
 | `colors` | 맵 | — | 테마 위에 적용하는 16진수 색상: `left`, `right`, `body`, `buttons`. |
 | `power_switch` | 엔티티 ID | — | **충전기** 버튼으로 표시되는 켜기/끄기 엔티티(`<domain>.toggle` 호출). |
-| `hold_action` | 맵 | — | 콘솔 그림을 길게 누르기(또는 오른쪽 클릭): `action: navigate` + `navigation_path`(예: `/lovelace/switch`), `url` + `url_path`, `more-info` + `entity`(기본값 `power_switch`) 또는 `none`. YAML 전용. |
+| `hold_action` | 맵 | — | 충전기 버튼을 길게 누르기(또는 오른쪽 클릭)(`power_switch`; 탭하면 계속 플러그를 켜고 끔): `action: navigate` + `navigation_path`(예: `/lovelace/switch`), `url` + `url_path`, `more-info` + `entity`(기본값 `power_switch`) 또는 `none`. YAML 전용. |
 | `catalog_entity` | 엔티티 ID | — | `games` 속성으로 타이틀 ID를 이름에 매핑하는 센서. |
 | `catalog_script` | 엔티티 ID | — | 카탈로그 항목을 저장하는 `script.*`(필드 `title_id`, `name`; 이름이 비어 있으면 삭제). |
 | `language` | 문자열 | Home Assistant 언어, 없으면 `en` | `en`, `es` 또는 `pt-BR`. |

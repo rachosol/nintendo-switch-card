@@ -103,7 +103,7 @@ Hudson Brendon による [Nintendo Switch Card](https://github.com/hudsonbrendon
 | `theme` | 文字列 | `oled_white` | 本体のカラーテーマ（[本体カラー](#本体カラー)を参照）。 |
 | `colors` | マップ | — | テーマの上に適用する 16 進カラー：`left`、`right`、`body`、`buttons`。 |
 | `power_switch` | エンティティ ID | — | **充電器** ボタンとして表示するオン/オフのエンティティ（`<domain>.toggle` を呼び出します）。 |
-| `hold_action` | マップ | — | 本体の絵を長押し（または右クリック）：`action: navigate` + `navigation_path`（例 `/lovelace/switch`）、`url` + `url_path`、`more-info` + `entity`（既定は `power_switch`）、または `none`。YAML のみ。 |
+| `hold_action` | マップ | — | 充電器ボタンを長押し（または右クリック）（`power_switch`。タップは従来どおりプラグをオン/オフ）：`action: navigate` + `navigation_path`（例 `/lovelace/switch`）、`url` + `url_path`、`more-info` + `entity`（既定は `power_switch`）、または `none`。YAML のみ。 |
 | `catalog_entity` | エンティティ ID | — | `games` 属性でタイトル ID を名前に対応付けるセンサー。 |
 | `catalog_script` | エンティティ ID | — | カタログのエントリーを保存する `script.*`（フィールド `title_id`、`name`。名前が空なら削除）。 |
 | `language` | 文字列 | Home Assistant の言語、なければ `en` | `en`、`es`、`pt-BR`。 |

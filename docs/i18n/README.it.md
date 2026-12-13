@@ -103,7 +103,7 @@ Tutto tranne `stats`, `actions` e `notify_action` si può impostare dall'editor 
 | `theme` | stringa | `oled_white` | Tema di colore della console (vedi [Colori della console](#colori-della-console)). |
 | `colors` | mappa | — | Colori esadecimali sopra il tema: `left`, `right`, `body`, `buttons`. |
 | `power_switch` | ID entità | — | Entità on/off mostrata come pulsante **Caricatore** (chiama `<domain>.toggle`). |
-| `hold_action` | mappa | — | Pressione prolungata (o clic destro) sul disegno della console: `action: navigate` + `navigation_path` (es. `/lovelace/switch`), `url` + `url_path`, `more-info` + `entity` (predefinito `power_switch`) o `none`. Solo YAML. |
+| `hold_action` | mappa | — | Pressione prolungata (o clic destro) sul pulsante del caricatore (`power_switch`; un tocco accende o spegne ancora la presa): `action: navigate` + `navigation_path` (es. `/lovelace/switch`), `url` + `url_path`, `more-info` + `entity` (predefinito `power_switch`) o `none`. Solo YAML. |
 | `catalog_entity` | ID entità | — | Sensore il cui attributo `games` associa i title ID ai nomi. |
 | `catalog_script` | ID entità | — | `script.*` che salva una voce del catalogo (campi `title_id`, `name`; un nome vuoto la elimina). |
 | `language` | stringa | Lingua di Home Assistant, altrimenti `en` | `en`, `es` o `pt-BR`. |

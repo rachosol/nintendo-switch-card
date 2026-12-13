@@ -52,7 +52,7 @@ export const cardStyles = css`
     height: auto;
   }
   .hero.unavailable { opacity: 0.5; }
-  .hero.holdable { cursor: pointer; -webkit-touch-callout: none; user-select: none; touch-action: manipulation; }
+
   .name {
     text-align: center;
     font-weight: 600;
@@ -174,7 +174,8 @@ export const cardStyles = css`
     border-color: #00a854;
     background: rgba(0, 168, 84, 0.1);
   }
-  .tool.power:disabled { opacity: 0.45; cursor: default; }
+  .tool.power:disabled, .tool.power.inactive { opacity: 0.45; cursor: default; }
+  .tool.power { -webkit-touch-callout: none; user-select: none; }
   .compact .stats, .compact .toolbar { display: none; }
 
   @keyframes pulse {

@@ -103,7 +103,7 @@ Todo salvo `stats`, `actions` y `notify_action` se puede ajustar desde el editor
 | `theme` | texto | `oled_white` | Tema de color de la consola (ver [Colores de la consola](#colores-de-la-consola)). |
 | `colors` | mapa | — | Colores hexadecimales sobre el tema: `left`, `right`, `body`, `buttons`. |
 | `power_switch` | ID de entidad | — | Entidad de encendido/apagado que se muestra como botón **Cargador** (llama a `<dominio>.toggle`). |
-| `hold_action` | mapa | — | Mantener pulsado (o clic derecho) el dibujo de la consola: `action: navigate` + `navigation_path` (p. ej. `/lovelace/switch`), `url` + `url_path`, `more-info` + `entity` (por defecto, `power_switch`) o `none`. Solo YAML. |
+| `hold_action` | mapa | — | Mantener pulsado (o clic derecho) el botón del cargador (`power_switch`; un toque sigue encendiendo o apagando el enchufe): `action: navigate` + `navigation_path` (p. ej. `/lovelace/switch`), `url` + `url_path`, `more-info` + `entity` (por defecto, `power_switch`) o `none`. Solo YAML. |
 | `catalog_entity` | ID de entidad | — | Sensor cuyo atributo `games` asocia Title IDs con nombres. |
 | `catalog_script` | ID de entidad | — | `script.*` que guarda una entrada del catálogo (campos `title_id`, `name`; un nombre vacío la borra). |
 | `language` | texto | Idioma de Home Assistant, si no `en` | `en`, `es` o `pt-BR`. |

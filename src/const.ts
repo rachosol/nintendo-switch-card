@@ -1,6 +1,6 @@
 export const CARD_NAME = "nintendo-switch-card";
 export const EDITOR_NAME = `${CARD_NAME}-editor`;
-export const CARD_VERSION = "0.3.2";
+export const CARD_VERSION = "0.3.3";
 
 export const ENTITY_SUFFIXES = {
   battery_level: "battery_level",

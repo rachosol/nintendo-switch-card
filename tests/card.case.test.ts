@@ -155,37 +155,43 @@ describe("stock charge state from the plug power", () => {
   });
 });
 
-describe("hold_action on the console drawing", () => {
+describe("hold_action on the Charger button", () => {
   const entities = { battery_level: "sensor.b", is_charging: "binary_sensor.c" };
-  const st = { "sensor.b": "80", "binary_sensor.c": "off" };
+  const st = { "sensor.b": "80", "binary_sensor.c": "off", "switch.plug": "off" };
+  const cfg = (path: string) => ({ entities, power_switch: "switch.plug", hold_action: { action: "navigate" as const, navigation_path: path } });
   it("validates the action", () => {
     const c = () => new NintendoSwitchCard();
-    expect(() => c().setConfig({ type: "x", entities, hold_action: { action: "navigate", navigation_path: "/lovelace/sw" } })).not.toThrow();
+    expect(() => c().setConfig({ type: "x", ...cfg("/lovelace/sw") })).not.toThrow();
     expect(() => c().setConfig({ type: "x", entities, hold_action: { action: "navigate" } })).toThrow(/hold_action/);
     expect(() => c().setConfig({ type: "x", entities, hold_action: { action: "fly" as never } })).toThrow(/hold_action/);
   });
-  it("navigates on right click (same as a long press)", async () => {
-    const root = await mount({ entities, hold_action: { action: "navigate", navigation_path: "/lovelace/sw-test" } }, st);
-    let fired = false;
-    window.addEventListener("location-changed", () => { fired = true; }, { once: true });
-    root.querySelector(".hero")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
-    expect(fired).toBe(true);
-    expect(window.location.pathname).toBe("/lovelace/sw-test");
-  });
-  it("navigates after a long press, not after a short tap", async () => {
+  it("a tap toggles the plug; a long press navigates without toggling", async () => {
     vi.useFakeTimers();
-    const root = await mount({ entities, hold_action: { action: "navigate", navigation_path: "/lovelace/long" } }, st);
-    const hero = root.querySelector(".hero")!;
+    const root = await mount(cfg("/lovelace/long"), st);
+    const calls: string[] = [];
+    const card = root.host as unknown as { hass: { callService: (d: string, s: string) => Promise<void> } };
+    card.hass.callService = async (d, s) => { calls.push(`${d}.${s}`); };
+    const b = root.querySelector("button.power") as HTMLButtonElement;
     window.history.pushState(null, "", "/");
-    hero.dispatchEvent(new Event("pointerdown")); vi.advanceTimersByTime(200); hero.dispatchEvent(new Event("pointerup"));
-    vi.advanceTimersByTime(1000);
+    b.dispatchEvent(new Event("pointerdown")); vi.advanceTimersByTime(150); b.dispatchEvent(new Event("pointerup")); b.click();
+    expect(calls).toEqual(["switch.toggle"]);
     expect(window.location.pathname).toBe("/");
-    hero.dispatchEvent(new Event("pointerdown")); vi.advanceTimersByTime(600);
+    b.dispatchEvent(new Event("pointerdown")); vi.advanceTimersByTime(600); b.dispatchEvent(new Event("pointerup")); b.click();
     expect(window.location.pathname).toBe("/lovelace/long");
+    expect(calls).toEqual(["switch.toggle"]);
     vi.useRealTimers();
   });
-  it("does nothing without hold_action", async () => {
-    const root = await mount({ entities }, st);
-    expect(root.querySelector(".hero.holdable")).toBeNull();
+  it("right click navigates", async () => {
+    const root = await mount(cfg("/lovelace/right"), st);
+    root.querySelector("button.power")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    expect(window.location.pathname).toBe("/lovelace/right");
+  });
+  it("with the plug unavailable the long press still opens the view and the tap does nothing", async () => {
+    const root = await mount(cfg("/lovelace/unav"), { ...st, "switch.plug": "unavailable" });
+    const b = root.querySelector("button.power") as HTMLButtonElement;
+    expect(b.disabled).toBe(false);
+    expect(b.classList.contains("inactive")).toBe(true);
+    b.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    expect(window.location.pathname).toBe("/lovelace/unav");
   });
 });
